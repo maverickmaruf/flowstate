@@ -25,6 +25,12 @@
   :root {
     color-scheme: dark;
   }
+  /* Everything is sized in rem, so large screens get a larger interface. */
+  @media (min-width: 1800px) and (min-height: 1000px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
   body {
     @apply bg-ink font-sans text-sm text-text antialiased;
   }

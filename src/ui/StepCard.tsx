@@ -143,6 +143,7 @@ export function StepCard({ step, steps, triggerInput, open, issues, results, bra
           <p className="truncate border-t border-line px-4 py-2 font-mono text-xs whitespace-pre text-ok">
             {outcome?.(result.output, step.config) ??
               Object.entries(result.output)
+                .filter(([, value]) => value !== null)
                 .map(([field, value]) => `${field}: ${stringify(value)}`)
                 .join('   ')}
           </p>

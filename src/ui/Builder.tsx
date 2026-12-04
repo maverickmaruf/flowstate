@@ -19,21 +19,21 @@ export function Builder({ workflow }: { workflow: Workflow }) {
 
   return (
     <div className="mx-auto max-w-2xl px-5 pt-2 pb-16 sm:px-10">
-      <header className="sticky top-0 z-10 -mx-5 mb-1 flex items-start gap-4 bg-ink px-5 py-4 sm:-mx-10 sm:px-10">
+      <header className="sticky top-0 z-10 -mx-5 mb-3 flex items-start gap-4 bg-ink px-5 pt-4 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-ink sm:-mx-10 sm:px-10">
         <fieldset disabled={isRunning} className="min-w-0 flex-1">
           <input
             id="workflow-name"
             aria-label="Workflow name"
             aria-invalid={issues.some((issue) => issue.field === 'name')}
             placeholder="Name this workflow"
-            className="w-full rounded bg-transparent text-2xl font-semibold tracking-tight placeholder:text-muted"
+            className="w-full truncate rounded bg-transparent text-2xl font-semibold tracking-tight placeholder:text-muted"
             value={workflow.name}
             onChange={(event) => updateWorkflow(workflow.id, { name: event.target.value })}
           />
           <input
             aria-label="Description"
             placeholder="Add a description"
-            className="mt-1 w-full rounded bg-transparent text-muted placeholder:text-muted/70"
+            className="mt-1 w-full truncate rounded bg-transparent text-muted placeholder:text-muted/70"
             value={workflow.description}
             onChange={(event) => updateWorkflow(workflow.id, { description: event.target.value })}
           />

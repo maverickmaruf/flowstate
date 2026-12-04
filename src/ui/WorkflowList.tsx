@@ -124,7 +124,10 @@ export function WorkflowList() {
 
   return (
     <fieldset disabled={isRunning} className="min-w-0 p-4">
-      <h1 className="mb-4 px-2.5 text-lg font-semibold tracking-tight">FlowState</h1>
+      <h1 className="mb-4 flex items-center gap-2 px-2.5 text-lg font-semibold tracking-tight">
+        <img src="/favicon.svg" alt="" className="size-6 rounded-md ring-1 ring-line" />
+        FlowState
+      </h1>
       <ul className="space-y-0.5">
         {workflows.map((workflow) => (
           <WorkflowItem key={workflow.id} workflow={workflow} selected={workflow.id === selectedId} />
@@ -156,7 +159,7 @@ export function WorkflowList() {
         ))}
       </ul>
       <p className="mt-6 px-2.5 text-xs text-muted">
-        Everything is saved in this browser, unencrypted. Don't enter passwords or other secrets.
+        Saved only in this browser. Don't enter passwords or other secrets.
       </p>
     </fieldset>
   )
