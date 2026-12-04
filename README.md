@@ -8,7 +8,7 @@ Built for Glitch the Forkship 2026, problem 3 (FlowState: The Workflow Builder).
 
 ## Try it
 
-You need Node.js 22 or newer.
+You need Node.js 22.12 or newer.
 
 ```
 npm install
