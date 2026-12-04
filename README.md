@@ -98,15 +98,13 @@ Steps pass data along with variables such as `{{trigger.title}}` and `{{steps.fo
 The engine is plain TypeScript and knows nothing about React, so it can be tested on its own.
 
 ```mermaid
-flowchart LR
-    A[Check workflow] -->|problems| B[Show what to fix]
-    A -->|ready| C[Read trigger data]
-    C --> D[Fill in variables]
-    D --> E[Run action]
-    E -->|success| F[Save output]
-    F -->|next step| D
-    F -->|last step| H[Run finished]
-    E -->|error| G[Stop and explain]
+flowchart TD
+    A[Check workflow] -->|ready| B[Fill in variables]
+    A -->|problems| F[Show what to fix]
+    B --> C[Run action]
+    C -->|success| D[Save output]
+    C -->|error| E[Stop and explain]
+    D -->|next step| B
 ```
 
 ```text
