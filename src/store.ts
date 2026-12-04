@@ -87,7 +87,7 @@ export const useStore = create<State>()(
       saveFailed: false,
     }),
     {
-      name: 'flowstate',
+      name: 'flowstate', // the app's first name, kept so saved workflows still load
       version: 1,
       storage,
       partialize: ({ workflows, runs, outbox, selectedId }) => ({

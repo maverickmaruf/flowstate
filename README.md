@@ -2,10 +2,10 @@
 
 <img src="public/favicon.svg" alt="" width="64" height="64" />
 
-# FlowState
+# SeeStep
 
-**The workflow builder that shows its work.**<br />
-See what every step received, what it changed, and why it failed.
+**See every step of every run.**<br />
+A workflow builder that shows what each step received, what it changed, and why it failed.
 
 [![CI](https://github.com/maverickmaruf/flowstate/actions/workflows/ci.yml/badge.svg)](https://github.com/maverickmaruf/flowstate/actions/workflows/ci.yml)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -22,7 +22,7 @@ See what every step received, what it changed, and why it failed.
 
 **The problem.** Simple automations save time, but when one breaks it is hard to tell which step went wrong or what data it was working with.
 
-**The solution.** FlowState connects a trigger to a few simple actions and makes every run easy to inspect. You can open any step to see its input, output and settings. If a variable name has a typo, FlowState finds the closest match and fixes it in one click.
+**The solution.** SeeStep connects a trigger to a few simple actions and makes every run easy to inspect. You can open any step to see its input, output and settings. If a variable name has a typo, SeeStep finds the closest match and fixes it in one click.
 
 It is made for students, creators and small teams who want to automate small tasks without writing code. Built for **Glitch the Forkship 2026**, Problem 15: FlowState, the workflow builder.
 

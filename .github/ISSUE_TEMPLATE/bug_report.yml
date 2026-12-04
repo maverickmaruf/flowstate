@@ -1,11 +1,11 @@
 name: Bug report
-description: Report an issue or unexpected behavior in FlowState
+description: Report an issue or unexpected behavior in SeeStep
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: Thanks for taking the time to report a bug in FlowState!
+      value: Thanks for taking the time to report a bug in SeeStep!
   - type: textarea
     id: description
     attributes:
@@ -28,7 +28,7 @@ body:
     id: workflow_json
     attributes:
       label: Exported workflow JSON (optional)
-      description: If relevant, paste the exported JSON from FlowState.
+      description: If relevant, paste the exported JSON from SeeStep.
       render: json
   - type: input
     id: environment

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-04)
+
+- Renamed the app from FlowState to SeeStep. Saved workflows are kept.
+
 ## 1.0.1 (2026-12-04)
 
 ### Fixed

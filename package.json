@@ -1,6 +1,6 @@
 {
-  "name": "flowstate",
-  "version": "1.0.1",
+  "name": "seestep",
+  "version": "1.1.0",
   "description": "A workflow builder that shows what every step received, changed and returned.",
   "author": "maverickmaruf",
   "repository": "github:maverickmaruf/flowstate",

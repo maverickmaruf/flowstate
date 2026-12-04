@@ -126,7 +126,7 @@ export function WorkflowList() {
     <fieldset disabled={isRunning} className="min-w-0 p-4">
       <h1 className="mb-4 flex items-center gap-2 px-2.5 text-lg font-semibold tracking-tight">
         <img src="/favicon.svg" alt="" className="size-6 rounded-md ring-1 ring-line" />
-        FlowState
+        SeeStep
       </h1>
       <ul className="space-y-0.5">
         {workflows.map((workflow) => (
