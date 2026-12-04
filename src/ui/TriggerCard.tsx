@@ -85,6 +85,7 @@ export function TriggerCard({ workflow, open, hasRun }: Props) {
             aria-label="Trigger input (JSON)"
             aria-invalid={!parsed.ok}
             aria-describedby={parsed.ok ? undefined : 'trigger-error'}
+            rows={6}
             spellCheck={false}
             readOnly={triggerType === 'sample_record'}
             className="input block field-sizing-content max-h-60 resize-none font-mono text-[13px] leading-relaxed read-only:text-muted"

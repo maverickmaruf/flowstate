@@ -4,7 +4,7 @@ export const SAMPLE_RECORDS = [
   {
     id: 'note',
     label: 'New note',
-    record: { title: '  buy oat milk  ', body: 'Two cartons, before Friday.', author: 'Rafi' },
+    record: { title: '  buy oat milk  ', body: 'Two cartons, before Friday', author: 'Rafi' },
   },
   {
     id: 'ticket',

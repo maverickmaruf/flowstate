@@ -43,7 +43,7 @@ function borderColor(result: StepResult | undefined, hasIssues: boolean): string
 }
 
 export function StepCard({ step, steps, triggerInput, open, issues, results, branches, onInsert }: Props) {
-  const { icon: Icon, fields, summary, outcome } = actionForms[step.actionType]
+  const { icon: Icon, defaults, fields, summary, outcome } = actionForms[step.actionType]
   const index = steps.indexOf(step)
   const errorFor = (field: string) => issues.find((issue) => issue.field === field)?.message
   const result: StepResult | undefined = results[index]
@@ -77,7 +77,7 @@ export function StepCard({ step, steps, triggerInput, open, issues, results, bra
             <span className="ml-2 font-mono text-xs text-muted">{step.key}</span>
             {!open && (
               <span className="block truncate text-muted">
-                <TemplateText text={summary(step.config).trim() || 'Not set up yet'} />
+                <TemplateText text={summary({ ...defaults, ...step.config }).trim() || 'Not set up yet'} />
               </span>
             )}
           </span>

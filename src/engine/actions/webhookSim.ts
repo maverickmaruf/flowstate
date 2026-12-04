@@ -10,7 +10,7 @@ export const webhookSim = defineAction({
     body: z.string().default(''),
   }),
   run: ({ method, url, body }) => {
-    if (!/^https?:$/.test(URL.parse(url)?.protocol ?? '')) {
+    if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
       throw new Error(`"${url}" is not a valid http(s) URL.`)
     }
     return { output: { simulated: true, method, url, body } }
