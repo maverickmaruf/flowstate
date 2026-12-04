@@ -1,1 +1,52 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Colour carries meaning here: ok / bad / busy are run states, data marks variables. Everything else is neutral. */
+@theme {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-ink: oklch(0.19 0.008 200);
+  --color-panel: oklch(0.225 0.009 200);
+  --color-raised: oklch(0.27 0.01 200);
+  --color-line: oklch(0.34 0.012 200);
+  --color-text: oklch(0.95 0.005 200);
+  --color-muted: oklch(0.73 0.012 200);
+
+  --color-ok: oklch(0.8 0.15 155);
+  --color-bad: oklch(0.73 0.17 25);
+  --color-busy: oklch(0.85 0.15 88);
+  --color-data: oklch(0.83 0.09 230);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink font-sans text-sm text-text antialiased;
+  }
+  button,
+  select,
+  summary,
+  [role='switch'] {
+    @apply cursor-pointer disabled:cursor-not-allowed;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-text;
+  }
+}
+
+@utility input {
+  @apply w-full rounded-md border border-line bg-ink px-2.5 py-1.5 text-text placeholder:text-muted/70 aria-invalid:border-bad disabled:opacity-60;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 whitespace-nowrap transition-colors enabled:hover:bg-raised disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-text px-4 py-2 font-semibold whitespace-nowrap text-ink transition-colors enabled:hover:bg-white disabled:opacity-50;
+}
+@utility icon-btn {
+  @apply inline-grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors enabled:hover:bg-raised enabled:hover:text-text disabled:opacity-35;
+}

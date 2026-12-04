@@ -1,0 +1,202 @@
+import { z } from 'zod'
+import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import { runWorkflow } from './engine/runner'
+import { workflowSchema, type ActionType, type Data, type Run, type Step, type Workflow } from './engine/types'
+import { sortSteps } from './engine/validation'
+import { createWorkflow, noteToTask } from './templates'
+import { actionForms } from './ui/actionForms'
+
+const RUNS_PER_WORKFLOW = 20
+
+interface State {
+  workflows: Workflow[]
+  /** Newest first. */
+  runs: Run[]
+  selectedId: string | null
+  /** Step whose form is open in the builder. */
+  openStepId: string | null
+  /** Step shown in the Run Inspector. */
+  inspectedStepId: string | null
+  /** Run shown in the Run Inspector. Null means the latest. */
+  viewedRunId: string | null
+  /** Run whose results still match the steps in the builder. Cleared by any edit. */
+  currentRunId: string | null
+  /** Validation issues stay hidden until the user first tries to run. */
+  showIssues: boolean
+  isRunning: boolean
+  saveFailed: boolean
+}
+
+/** Storage can be full or blocked. The app keeps working and tells the user. */
+const storage = createJSONStorage<Partial<State>>(() => ({
+  getItem: (name) => {
+    try {
+      return localStorage.getItem(name)
+    } catch {
+      return null
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, value)
+    } catch {
+      queueMicrotask(() => {
+        if (!useStore.getState().saveFailed) useStore.setState({ saveFailed: true })
+      })
+    }
+  },
+  removeItem: (name) => localStorage.removeItem(name),
+}))
+
+const savedSchema = z.object({ workflows: z.array(workflowSchema), selectedId: z.string().nullable() })
+
+const starter = noteToTask()
+
+export const useStore = create<State>()(
+  persist(
+    (): State => ({
+      workflows: [starter],
+      runs: [],
+      selectedId: starter.id,
+      openStepId: null,
+      inspectedStepId: null,
+      viewedRunId: null,
+      currentRunId: null,
+      showIssues: false,
+      isRunning: false,
+      saveFailed: false,
+    }),
+    {
+      name: 'flowstate',
+      version: 1,
+      storage,
+      partialize: ({ workflows, runs, selectedId }) => ({
+        workflows,
+        selectedId,
+        runs: runs.filter((run) => run.status !== 'running'),
+      }),
+      merge: (saved, initial) =>
+        savedSchema.safeParse(saved).success ? { ...initial, ...(saved as Partial<State>) } : initial,
+    },
+  ),
+)
+
+const { getState: get, setState: set } = useStore
+
+const nothingSelected = {
+  openStepId: null,
+  inspectedStepId: null,
+  viewedRunId: null,
+  currentRunId: null,
+  showIssues: false,
+}
+
+export function getSelected({ workflows, selectedId }: State): Workflow | undefined {
+  return workflows.find((workflow) => workflow.id === selectedId)
+}
+
+export function selectWorkflow(id: string) {
+  set({ selectedId: id, ...nothingSelected })
+}
+
+export function addWorkflow(workflow = createWorkflow()) {
+  set(({ workflows }) => ({ workflows: [...workflows, workflow], selectedId: workflow.id, ...nothingSelected }))
+}
+
+export function duplicateWorkflow(source: Workflow) {
+  addWorkflow(createWorkflow({ ...source, name: `${source.name} copy`, steps: sortSteps(source.steps) }))
+}
+
+export function deleteWorkflow(id: string) {
+  set((state) => {
+    const workflows = state.workflows.filter((workflow) => workflow.id !== id)
+    const runs = state.runs.filter((run) => run.workflowId !== id)
+    if (state.selectedId !== id) return { workflows, runs }
+    return { workflows, runs, selectedId: workflows[0]?.id ?? null, ...nothingSelected }
+  })
+}
+
+export function updateWorkflow(id: string, patch: Partial<Workflow>) {
+  set(({ workflows, currentRunId }) => ({
+    workflows: workflows.map((workflow) =>
+      workflow.id === id ? { ...workflow, ...patch, updatedAt: new Date().toISOString() } : workflow,
+    ),
+    currentRunId: patch.steps || patch.triggerInput !== undefined ? null : currentRunId,
+  }))
+}
+
+function updateSteps(change: (steps: Step[]) => Step[]) {
+  const workflow = getSelected(get())
+  if (!workflow) return
+  const steps = change(sortSteps(workflow.steps)).map((step, order) => ({ ...step, order }))
+  updateWorkflow(workflow.id, { steps })
+}
+
+export function addStep(actionType: ActionType) {
+  const id = crypto.randomUUID()
+  const { baseKey, defaults } = actionForms[actionType]
+  updateSteps((steps) => {
+    let key = baseKey
+    for (let n = 2; steps.some((step) => step.key === key); n++) key = `${baseKey}${n}`
+    return [...steps, { id, key, order: steps.length, actionType, config: { ...defaults } }]
+  })
+  set({ openStepId: id, showIssues: false })
+}
+
+export function updateStep(id: string, patch: Partial<Step>) {
+  updateSteps((steps) => steps.map((step) => (step.id === id ? { ...step, ...patch } : step)))
+}
+
+export function moveStep(id: string, by: -1 | 1) {
+  updateSteps((steps) => {
+    const from = steps.findIndex((step) => step.id === id)
+    const moved = [...steps]
+    moved.splice(from + by, 0, ...moved.splice(from, 1))
+    return moved
+  })
+}
+
+export function deleteStep(id: string) {
+  updateSteps((steps) => steps.filter((step) => step.id !== id))
+}
+
+export function toggleStep(id: string) {
+  set(({ openStepId }) => ({ openStepId: openStepId === id ? null : id, inspectedStepId: id }))
+}
+
+/** Runs the selected workflow, optionally with the input of an earlier run. */
+export async function startRun(input?: Data) {
+  const workflow = getSelected(get())
+  if (!workflow || !workflow.enabled || get().isRunning) return
+
+  set({ isRunning: true })
+  try {
+    const outcome = await runWorkflow(
+      input ? { ...workflow, triggerInput: JSON.stringify(input) } : workflow,
+      {
+        onUpdate: (run) =>
+          set(({ runs }) => {
+            const earlier = runs.filter((other) => other.id !== run.id)
+            const own = [run, ...earlier.filter((other) => other.workflowId === run.workflowId)]
+            return {
+              runs: [
+                ...own.slice(0, RUNS_PER_WORKFLOW),
+                ...earlier.filter((other) => other.workflowId !== run.workflowId),
+              ],
+              viewedRunId: run.id,
+              currentRunId: run.id,
+              inspectedStepId: run.stepResults.findLast((result) => result.input)?.stepId ?? null,
+              openStepId: run.stepResults.find((result) => result.status === 'failed')?.stepId ?? null,
+              showIssues: false,
+            }
+          }),
+      },
+    )
+    if (!outcome.ok) {
+      set({ showIssues: true, openStepId: outcome.issues.find((issue) => issue.stepId)?.stepId ?? null })
+    }
+  } finally {
+    set({ isRunning: false })
+  }
+}

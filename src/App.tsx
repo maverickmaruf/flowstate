@@ -1,7 +1,36 @@
+import { getSelected, useStore } from './store'
+import { Builder } from './ui/Builder'
+import { RunInspector } from './ui/RunInspector'
+import { WorkflowList } from './ui/WorkflowList'
+
 export default function App() {
+  const workflow = useStore(getSelected)
+  const saveFailed = useStore((state) => state.saveFailed)
+
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-200">
-      <p>FlowState engine ready. Builder UI arrives in Phase 2.</p>
-    </main>
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
+      {saveFailed && (
+        <p role="alert" className="bg-bad px-4 py-2 text-center font-medium text-ink">
+          Your browser storage is full or blocked, so changes will be lost when you close this page.
+        </p>
+      )}
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[14rem_minmax(0,1fr)_minmax(24rem,32%)]">
+        <nav aria-label="Workflows" className="border-line max-lg:border-b lg:overflow-y-auto lg:border-r">
+          <WorkflowList />
+        </nav>
+        {workflow ? (
+          <>
+            <main className="min-w-0 lg:overflow-y-auto">
+              <Builder key={workflow.id} workflow={workflow} />
+            </main>
+            <aside aria-label="Run Inspector" className="min-w-0 border-line bg-panel max-lg:border-t lg:overflow-y-auto lg:border-l">
+              <RunInspector workflow={workflow} />
+            </aside>
+          </>
+        ) : (
+          <main className="grid place-items-center p-8 text-muted lg:col-span-2">Create a workflow to get started.</main>
+        )}
+      </div>
+    </div>
   )
 }
