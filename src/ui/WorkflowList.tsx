@@ -92,7 +92,7 @@ function ImportButton() {
 
   return (
     <>
-      <label className="btn mt-2 w-full cursor-pointer hover:bg-raised focus-within:outline-2 focus-within:outline-offset-2">
+      <label className="btn mt-2 w-full cursor-pointer hover:bg-raised has-disabled:opacity-50 focus-within:outline-2 focus-within:outline-offset-2">
         <Upload aria-hidden className="size-4" /> Import JSON
         <input
           type="file"

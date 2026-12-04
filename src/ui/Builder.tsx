@@ -1,20 +1,23 @@
 import { Play } from 'lucide-react'
-import { actions } from '../engine/actions'
-import { ACTION_TYPES, type Workflow } from '../engine/types'
+import { Fragment, useState } from 'react'
+import type { Workflow } from '../engine/types'
 import { sortSteps, validateWorkflow } from '../engine/validation'
-import { addStep, startRun, updateWorkflow, useStore } from '../store'
-import { actionForms } from './actionForms'
+import { addStep, startRun, TRIGGER, updateWorkflow, useStore } from '../store'
+import { findBranches } from './branches'
 import { StepCard } from './StepCard'
+import { StepPalette } from './StepPalette'
 import { TriggerCard } from './TriggerCard'
 
 export function Builder({ workflow }: { workflow: Workflow }) {
   const { openStepId, showIssues, isRunning, runs, viewedRunId, currentRunId } = useStore()
+  const [insertAt, setInsertAt] = useState<number | null>(null)
   const steps = sortSteps(workflow.steps)
+  const branches = findBranches(steps)
   const issues = showIssues ? validateWorkflow(workflow) : []
   const run = viewedRunId === currentRunId ? runs.find((other) => other.id === currentRunId) : undefined
 
   return (
-    <div className="mx-auto max-w-2xl p-4 pb-16 sm:p-6">
+    <div className="mx-auto max-w-2xl px-5 py-6 pb-16 sm:px-10">
       <header className="mb-5 flex items-start gap-4">
         <fieldset disabled={isRunning} className="min-w-0 flex-1">
           <input
@@ -72,36 +75,41 @@ export function Builder({ workflow }: { workflow: Workflow }) {
       )}
 
       <fieldset disabled={isRunning} className="min-w-0">
-        <TriggerCard workflow={workflow} />
+        <TriggerCard workflow={workflow} open={openStepId === TRIGGER} hasRun={!!run} />
         <ol>
-          {steps.map((step) => (
-            <StepCard
-              key={step.id}
-              step={step}
-              steps={steps}
-              triggerInput={workflow.triggerInput}
-              open={step.id === openStepId}
-              issues={issues.filter((issue) => issue.stepId === step.id)}
-              results={run?.stepResults ?? []}
-            />
+          {steps.map((step, index) => (
+            <Fragment key={step.id}>
+              {insertAt === index && (
+                <li className="pt-8">
+                  <StepPalette
+                    title="Insert a step here"
+                    onCancel={() => setInsertAt(null)}
+                    onPick={(type) => {
+                      addStep(type, index)
+                      setInsertAt(null)
+                    }}
+                  />
+                </li>
+              )}
+              <StepCard
+                step={step}
+                steps={steps}
+                triggerInput={workflow.triggerInput}
+                open={step.id === openStepId}
+                issues={issues.filter((issue) => issue.stepId === step.id)}
+                results={run?.stepResults ?? []}
+                branches={branches}
+                onInsert={() => setInsertAt(index)}
+              />
+            </Fragment>
           ))}
         </ol>
 
-        <div className="mx-auto h-6 w-0.5 bg-line" aria-hidden />
-        <section aria-label="Add a step" className="rounded-xl border border-dashed border-line p-4">
-          <p className="mb-3 font-semibold">{steps.length === 0 ? 'Then do this' : 'Add a step'}</p>
-          <div className="flex flex-wrap gap-2">
-            {ACTION_TYPES.map((type) => {
-              const { icon: Icon, hint } = actionForms[type]
-              return (
-                <button key={type} className="btn" title={hint} onClick={() => addStep(type)}>
-                  <Icon aria-hidden className="size-4 text-muted" />
-                  {actions[type].label}
-                </button>
-              )
-            })}
-          </div>
-        </section>
+        <div aria-hidden className="mx-auto h-8 w-0 border-l-2 border-dashed border-wire" />
+        <StepPalette
+          title={steps.length === 0 ? 'Then do this' : 'Add a step'}
+          onPick={(type) => addStep(type, steps.length)}
+        />
       </fieldset>
     </div>
   )

@@ -4,6 +4,7 @@ import { actions } from '../engine/actions'
 import { diffOutput } from '../engine/diff'
 import type { LogEntry, Run, StepResult, Workflow } from '../engine/types'
 import { startRun, useStore } from '../store'
+import { FixButton } from './FixButton'
 import { JsonView } from './JsonView'
 import { StatusBadge } from './status'
 
@@ -65,7 +66,7 @@ function Changes({ result }: { result: StepResult }) {
   )
 }
 
-function StepDetail({ result }: { result: StepResult }) {
+function StepDetail({ result, run, workflow }: { result: StepResult; run: Run; workflow: Workflow }) {
   if (!result.input) {
     const reason = {
       skipped: 'A condition skipped this step, so it has no data.',
@@ -79,6 +80,11 @@ function StepDetail({ result }: { result: StepResult }) {
         <div className="mb-4 rounded-lg border border-bad bg-bad/8 p-3">
           <p className="font-semibold text-bad">“{result.stepKey}” failed</p>
           <p className="mt-1 wrap-anywhere">{result.error.message}</p>
+          <FixButton
+            step={workflow.steps.find((step) => step.id === result.stepId)}
+            error={result.error}
+            rerunInput={run.input}
+          />
         </div>
       )}
       {result.output && (
@@ -149,7 +155,7 @@ export function RunInspector({ workflow }: { workflow: Workflow }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">Run Inspector</h2>
-          <p role="status" className="mt-0.5 flex items-center gap-2 text-muted">
+          <p role="status" className="mt-0.5 flex items-center gap-2 whitespace-nowrap text-muted">
             <StatusBadge status={run.status} /> {time(run.startedAt)}
           </p>
         </div>
@@ -179,7 +185,7 @@ export function RunInspector({ workflow }: { workflow: Workflow }) {
       </ol>
 
       {/* Keyed so each section opens in its default state when the step or its status changes. */}
-      <StepDetail key={`${run.id} ${inspected.stepId} ${inspected.status}`} result={inspected} />
+      <StepDetail key={`${run.id} ${inspected.stepId} ${inspected.status}`} result={inspected} run={run} workflow={workflow} />
       <Section title="Full log">
         <Log entries={run.logs} />
       </Section>

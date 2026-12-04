@@ -1,5 +1,5 @@
 import { Bell, GitBranch, ListTodo, Type, Webhook, type LucideIcon } from 'lucide-react'
-import { stringify } from '../engine/resolver'
+import { stringify, toPath } from '../engine/resolver'
 import type { ActionType, Data } from '../engine/types'
 
 /** "template" accepts {{variables}}, "path" is a single variable, "onFalse" picks a later step. */
@@ -84,10 +84,8 @@ export const actionForms: Record<ActionType, ActionForm> = {
       },
       { name: 'onFalse', label: 'If false', kind: 'onFalse' },
     ],
-    summary: ({ path, op, value, onFalse }) =>
-      path
-        ? `if ${path} ${comparisons[`${op}`]} ${op === 'is_empty' ? '' : value}, otherwise ${describeJump(onFalse)}`
-        : '',
+    summary: ({ path, op, value }) =>
+      path ? `If {{${toPath(`${path}`)}}} ${comparisons[`${op}`]} ${op === 'is_empty' ? '' : value}` : '',
     outcome: ({ passed, actual }, { onFalse }) =>
       `${passed ? 'True' : 'False'}, the value is "${stringify(actual)}": ${passed ? 'continue' : describeJump(onFalse)}`,
     outputs: () => ['passed', 'actual'],

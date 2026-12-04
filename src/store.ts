@@ -7,6 +7,9 @@ import { sortSteps } from './engine/validation'
 import { createWorkflow, noteToTask } from './templates'
 import { actionForms } from './ui/actionForms'
 
+/** openStepId when the trigger card is open. */
+export const TRIGGER = 'trigger'
+
 const RUNS_PER_WORKFLOW = 20
 const OUTBOX_LIMIT = 100
 const TOAST_MS = 5000
@@ -123,6 +126,7 @@ export function selectWorkflow(id: string) {
 
 export function addWorkflow(workflow = createWorkflow()) {
   set(({ workflows }) => ({ workflows: [...workflows, workflow], selectedId: workflow.id, ...nothingSelected }))
+  if (workflow.steps.length === 0) set({ openStepId: TRIGGER })
 }
 
 export function duplicateWorkflow(source: Workflow) {
@@ -154,13 +158,13 @@ function updateSteps(change: (steps: Step[]) => Step[]) {
   updateWorkflow(workflow.id, { steps })
 }
 
-export function addStep(actionType: ActionType) {
+export function addStep(actionType: ActionType, index: number) {
   const id = crypto.randomUUID()
   const { baseKey, defaults } = actionForms[actionType]
   updateSteps((steps) => {
     let key = baseKey
     for (let n = 2; steps.some((step) => step.key === key); n++) key = `${baseKey}${n}`
-    return [...steps, { id, key, order: steps.length, actionType, config: { ...defaults } }]
+    return steps.toSpliced(index, 0, { id, key, order: index, actionType, config: { ...defaults } })
   })
   set({ openStepId: id, showIssues: false })
 }
@@ -247,7 +251,8 @@ export async function startRun(input?: Data) {
       },
     )
     if (!outcome.ok) {
-      set({ showIssues: true, openStepId: outcome.issues.find((issue) => issue.stepId)?.stepId ?? null })
+      const [first] = outcome.issues
+      set({ showIssues: true, openStepId: first?.field === 'triggerInput' ? TRIGGER : (first?.stepId ?? null) })
     }
   } finally {
     set({ isRunning: false })
