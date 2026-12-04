@@ -7,7 +7,7 @@
 **See every step of every run.**<br />
 A workflow builder that shows what each step received, what it changed, and why it failed.
 
-[![CI](https://github.com/maverickmaruf/flowstate/actions/workflows/ci.yml/badge.svg)](https://github.com/maverickmaruf/flowstate/actions/workflows/ci.yml)
+[![CI](https://github.com/maverickmaruf/seestep/actions/workflows/ci.yml/badge.svg)](https://github.com/maverickmaruf/seestep/actions/workflows/ci.yml)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
@@ -31,8 +31,8 @@ It is made for students, creators and small teams who want to automate small tas
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
-git clone https://github.com/maverickmaruf/flowstate.git
-cd flowstate
+git clone https://github.com/maverickmaruf/seestep.git
+cd seestep
 npm ci
 npm run dev
 ```
