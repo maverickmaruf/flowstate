@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a new action, trigger, or inspector capability for FlowState
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What capability would you like to add?
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: How would this improve building or debugging workflows?
+    validations:
+      required: true
