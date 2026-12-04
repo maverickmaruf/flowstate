@@ -36,6 +36,11 @@ export function parseTriggerInput(text: string): { ok: true; data: Data } | { ok
     if (typeof data !== 'object' || data === null || Array.isArray(data)) {
       return { ok: false, message: 'Trigger input must be a JSON object, like {"title": "My note"}.' }
     }
+    const unreachable = Object.keys(data).find((field) => /[.{}]|^\s|\s$/.test(field))
+    if (unreachable !== undefined) {
+      const rule = 'Names can\'t contain . { } or start or end with a space.'
+      return { ok: false, message: `Rename the field "${unreachable}". ${rule}` }
+    }
     return { ok: true, data: data as Data }
   } catch (error) {
     return { ok: false, message: `Trigger input is not valid JSON: ${(error as Error).message}` }

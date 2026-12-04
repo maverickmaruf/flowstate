@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ActionType } from '../engine/types'
-import { clearOutbox, toggleDone, useStore, type OutboxItem } from '../store'
+import type { OutboxItem } from '../saved'
+import { clearOutbox, toggleDone, useStore } from '../store'
 
 const dueDate = (date: unknown) =>
   date ? `due ${new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'no due date'

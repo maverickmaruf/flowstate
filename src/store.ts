@@ -1,9 +1,9 @@
-import { z } from './engine/zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { runWorkflow } from './engine/runner'
-import { workflowSchema, type ActionType, type Data, type Run, type Step, type Workflow } from './engine/types'
+import type { ActionType, Data, Run, Step, Workflow } from './engine/types'
 import { sortSteps } from './engine/validation'
+import { readSaved, type OutboxItem } from './saved'
 import { createWorkflow, noteToTask } from './templates'
 import { actionForms } from './ui/actionForms'
 import { focusProblem } from './ui/focusProblem'
@@ -15,16 +15,6 @@ const RUNS_PER_WORKFLOW = 20
 const OUTBOX_LIMIT = 100
 const TOAST_MS = 5000
 const UNDO_MS = 8000
-
-/** Something a run produced: a task, a notification or a simulated webhook. */
-export interface OutboxItem {
-  id: string
-  ts: string
-  workflowName: string
-  actionType: ActionType
-  data: Data
-  done: boolean
-}
 
 interface State {
   workflows: Workflow[]
@@ -75,8 +65,6 @@ const storage = createJSONStorage<Partial<State>>(() => ({
   removeItem: (name) => localStorage.removeItem(name),
 }))
 
-const savedSchema = z.object({ workflows: z.array(workflowSchema), selectedId: z.string().nullable() })
-
 const starter = noteToTask()
 
 export const useStore = create<State>()(
@@ -108,8 +96,8 @@ export const useStore = create<State>()(
         selectedId,
         runs: runs.filter((run) => run.status !== 'running'),
       }),
-      merge: (saved, initial) =>
-        savedSchema.safeParse(saved).success ? { ...initial, ...(saved as Partial<State>) } : initial,
+      migrate: (saved) => saved as Partial<State>, // "merge" checks every item, whatever version saved it
+      merge: (saved, current) => ({ ...current, ...readSaved(saved, current.selectedId), currentRunId: null }),
     },
   ),
 )
@@ -234,10 +222,11 @@ export function toggleStep(id: string) {
   set(({ openStepId }) => ({ openStepId: openStepId === id ? null : id, inspectedStepId: id }))
 }
 
-function deliver(workflowName: string, actionType: ActionType, data: Data) {
+function deliver(workflowName: string, actionType: ActionType, data: Data, runId: string) {
   if (actionType === 'format_text' || actionType === 'condition') return
   const item: OutboxItem = {
     id: crypto.randomUUID(),
+    runId,
     ts: new Date().toISOString(),
     workflowName,
     actionType,
@@ -253,6 +242,11 @@ function deliver(workflowName: string, actionType: ActionType, data: Data) {
   }
 }
 
+/** Picks up changes saved by another tab, so two open tabs never overwrite each other. */
+export function syncFromOtherTab({ key }: StorageEvent) {
+  if (key === useStore.persist.getOptions().name && !get().isRunning) void useStore.persist.rehydrate()
+}
+
 export function dismissToast(id: string) {
   set(({ toasts }) => ({ toasts: toasts.filter((toast) => toast.id !== id) }))
 }
@@ -265,19 +259,22 @@ export function clearOutbox(actionType: ActionType) {
   set(({ outbox }) => ({ outbox: outbox.filter((item) => item.actionType !== actionType) }))
 }
 
-/** Runs the selected workflow, optionally with the input of an earlier run. */
-export async function startRun(input?: Data) {
+/**
+ * Runs the selected workflow, optionally with the input of an earlier run.
+ * Re-running a failed run replaces what it created, so a retry never leaves duplicate tasks.
+ */
+export async function startRun(rerunOf?: Run) {
   const workflow = getSelected(get())
   if (!workflow || !workflow.enabled || get().isRunning) return
 
   set({ isRunning: true })
   try {
     const outcome = await runWorkflow(
-      input ? { ...workflow, triggerInput: JSON.stringify(input) } : workflow,
+      rerunOf ? { ...workflow, triggerInput: JSON.stringify(rerunOf.input) } : workflow,
       {
-        onStepSuccess: (step, output) => deliver(workflow.name, step.actionType, output),
+        onStepSuccess: (step, output, runId) => deliver(workflow.name, step.actionType, output, runId),
         onUpdate: (run) =>
-          set(({ runs }) => {
+          set(({ runs, outbox }) => {
             const earlier = runs.filter((other) => other.id !== run.id)
             const own = [run, ...earlier.filter((other) => other.workflowId === run.workflowId)]
             return {
@@ -285,6 +282,7 @@ export async function startRun(input?: Data) {
                 ...own.slice(0, RUNS_PER_WORKFLOW),
                 ...earlier.filter((other) => other.workflowId !== run.workflowId),
               ],
+              outbox: rerunOf?.status === 'failed' ? outbox.filter(({ runId }) => runId !== rerunOf.id) : outbox,
               viewedRunId: run.id,
               currentRunId: run.id,
               editedSinceRun: false,

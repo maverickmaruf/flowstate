@@ -9,6 +9,7 @@ import { JsonView } from './JsonView'
 import { StatusBadge } from './status'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString()
+const seconds = (from: string, to: string) => `${((Date.parse(to) - Date.parse(from)) / 1000).toFixed(2)}s`
 const duration = (ms: number) => (ms < 1 ? '<1 ms' : `${Math.round(ms)} ms`)
 
 function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
@@ -83,7 +84,7 @@ function StepDetail({ result, run, workflow }: { result: StepResult; run: Run; w
           <FixButton
             step={workflow.steps.find((step) => step.id === result.stepId)}
             error={result.error}
-            rerunInput={run.input}
+            failedRun={run}
           />
         </div>
       )}
@@ -121,7 +122,7 @@ function Log({ entries }: { entries: LogEntry[] }) {
     <ol className="space-y-1 font-mono text-xs">
       {entries.map((entry, i) => (
         <li key={i} className="flex gap-3">
-          <time className="shrink-0 text-muted">{entry.ts.slice(17, 23)}s</time>
+          <time className="shrink-0 text-muted">{seconds(entries[0].ts, entry.ts)}</time>
           <span className={`wrap-anywhere ${logColors[entry.level]}`}>{entry.message}</span>
         </li>
       ))}
@@ -160,7 +161,7 @@ export function RunInspector({ workflow }: { workflow: Workflow }) {
           </p>
           {editedSinceRun && run === runs[0] && <p className="mt-0.5">Edited since this run</p>}
         </div>
-        <button className="btn" disabled={isRunning || !workflow.enabled} onClick={() => startRun(run.input)}>
+        <button className="btn" disabled={isRunning || !workflow.enabled} onClick={() => startRun(run)}>
           <RotateCcw aria-hidden className="size-4" /> Re-run with same input
         </button>
       </div>

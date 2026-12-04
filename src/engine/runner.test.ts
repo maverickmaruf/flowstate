@@ -69,6 +69,18 @@ describe('failure', () => {
     expect(result.stepResults[1].error?.message).toContain('Task title is empty')
   })
 
+  it('fails the step, not the app, when its result cannot be delivered', async () => {
+    const outcome = await runWorkflow(makeWorkflow({ title: 'x' }, [format, notify]), {
+      stepDelayMs: 0,
+      onStepSuccess: () => {
+        throw new Error('Storage is full')
+      },
+    })
+    expect(outcome).toMatchObject({ ok: true, run: { status: 'failed' } })
+    expect(outcome.ok && statuses(outcome.run)).toEqual(['failed', 'not_run'])
+    expect(outcome.ok && outcome.run.finishedAt).not.toBeNull()
+  })
+
   it('refuses to run an invalid workflow', async () => {
     const outcome = await runWorkflow(makeWorkflow({}, [['task', 'create_task', {}]]), { stepDelayMs: 0 })
     expect(outcome).toMatchObject({ ok: false, issues: [{ field: 'title' }] })
@@ -131,6 +143,23 @@ describe('actions', () => {
   ])('format_text %s', async (transform, template, expected) => {
     const result = await run({}, [['format', 'format_text', { template, transform, outputField: 'out' }]])
     expect(result.stepResults[0].output).toEqual({ out: expected })
+  })
+
+  it('create_task sets the priority and works out the due date', async () => {
+    const result = await run({}, [['task', 'create_task', { title: 'Pay rent', priority: 'high', dueInDays: 1 }]])
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    expect(result.stepResults[0].output).toEqual({
+      title: 'Pay rent',
+      priority: 'high',
+      dueDate: tomorrow.toLocaleDateString('en-CA'),
+    })
+  })
+
+  it('notify fills in its message and rejects a blank one', async () => {
+    const message: [string, ActionType, Data] = ['notify', 'notify', { message: '{{trigger.text}}', level: 'warning' }]
+    expect((await run({ text: 'Hi' }, [message])).stepResults[0].output).toEqual({ message: 'Hi', level: 'warning' })
+    expect((await run({ text: ' ' }, [message])).stepResults[0].error?.message).toContain('Message is empty')
   })
 
   it('webhook_sim shows the request and rejects bad URLs', async () => {

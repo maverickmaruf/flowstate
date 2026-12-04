@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { getSelected, startRun, useStore } from './store'
+import { getSelected, startRun, syncFromOtherTab, useStore } from './store'
 import { Builder } from './ui/Builder'
 import { OutputDock } from './ui/OutputDock'
 import { RunInspector } from './ui/RunInspector'
@@ -17,7 +17,11 @@ export default function App() {
       void startRun()
     }
     window.addEventListener('keydown', runOnShortcut)
-    return () => window.removeEventListener('keydown', runOnShortcut)
+    window.addEventListener('storage', syncFromOtherTab)
+    return () => {
+      window.removeEventListener('keydown', runOnShortcut)
+      window.removeEventListener('storage', syncFromOtherTab)
+    }
   }, [])
 
   return (

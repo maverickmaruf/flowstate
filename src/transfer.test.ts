@@ -18,6 +18,13 @@ it('explains what is wrong with a bad file', () => {
   expect(importWorkflow(' '.repeat(200_000))).toEqual({ ok: false, errors: ['This file is too large. The limit is 100 KB.'] })
   expect(importWorkflow('[]')).toMatchObject({ ok: false })
 
+  const nested = JSON.parse(exportWorkflow(templates[0]()))
+  nested.steps[0].config.template = { toString: 1 }
+  expect(importWorkflow(JSON.stringify(nested))).toEqual({
+    ok: false,
+    errors: ['Step 1, config, template: Must be text or a number'],
+  })
+
   const file = JSON.parse(exportWorkflow(templates[0]()))
   file.steps[1].actionType = 'run_shell'
   delete file.name

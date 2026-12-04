@@ -47,7 +47,9 @@ export const condition = defineAction({
   label: 'Condition',
   schema: z
     .object({
-      path: requiredText('Field to check').transform(toPath),
+      path: requiredText('Field to check')
+        .transform(toPath)
+        .refine((path) => !/[{}]/.test(path), 'Choose a single field, such as trigger.title'),
       op: z.enum(OPS, 'Choose a comparison'),
       value: z.string().default(''),
       onFalse: z
@@ -58,7 +60,9 @@ export const condition = defineAction({
     .refine((config) => config.op === 'is_empty' || config.value !== '', {
       path: ['value'],
       message: 'Value to compare with is required',
-    }),
+    })
+    // "is_empty" hides the value in the form, so anything left in it must not matter.
+    .transform((config) => (config.op === 'is_empty' ? { ...config, value: '' } : config)),
   run: ({ path, op, value, onFalse }, { context }) => {
     const actual = read(path, op, context)
     const passed = compare(actual, op, value)

@@ -80,7 +80,7 @@ export function Builder({ workflow }: { workflow: Workflow }) {
       )}
 
       <fieldset disabled={isRunning} className="min-w-0">
-        <TriggerCard workflow={workflow} open={openStepId === TRIGGER} hasRun={!!run} />
+        <TriggerCard workflow={workflow} open={openStepId === TRIGGER} runInput={run?.input} />
         <ol>
           {steps.map((step, index) => (
             <Fragment key={step.id}>

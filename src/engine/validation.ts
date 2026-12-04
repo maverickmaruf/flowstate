@@ -46,7 +46,8 @@ function validateStep(step: Step, index: number, steps: Step[]): ValidationIssue
   const parsed = actions[step.actionType].schema.safeParse(step.config)
   for (const issue of parsed.error?.issues ?? []) add(issue.message, issue.path.join('.'))
 
-  for (const [field, value] of Object.entries(step.config)) {
+  // Once the config is valid, check exactly what a run would use.
+  for (const [field, value] of Object.entries(parsed.data ?? step.config)) {
     if (typeof value !== 'string') continue
     if (hasUnclosedVariable(value)) add('A variable is missing its closing }}.', field)
 

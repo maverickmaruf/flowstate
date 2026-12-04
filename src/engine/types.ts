@@ -10,7 +10,10 @@ export const stepSchema = z.object({
   order: z.number(),
   actionType: z.enum(ACTION_TYPES),
   /** Unchecked here so half-finished drafts can be saved; each action's schema checks it before a run. */
-  config: z.record(z.string(), z.unknown()),
+  config: z.record(
+    z.string(),
+    z.unknown().refine((value) => typeof value !== 'object' || value === null, 'Must be text or a number'),
+  ),
 })
 export type Step = z.infer<typeof stepSchema>
 

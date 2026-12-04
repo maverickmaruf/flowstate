@@ -2,7 +2,7 @@ import { Inbox, MousePointerClick } from 'lucide-react'
 import { useState } from 'react'
 import { stringify } from '../engine/resolver'
 import { SAMPLE_RECORDS, fitsForm, parseTriggerInput } from '../engine/trigger'
-import type { Workflow } from '../engine/types'
+import type { Data, Workflow } from '../engine/types'
 import { TRIGGER, updateWorkflow, useStore } from '../store'
 import { StatusBadge } from './status'
 import { TriggerForm } from './TriggerForm'
@@ -12,14 +12,16 @@ const toText = (record: object) => JSON.stringify(record, null, 2)
 interface Props {
   workflow: Workflow
   open: boolean
-  /** True while the latest run still matches the workflow as edited. */
-  hasRun: boolean
+  /** What the latest run received, while that run still matches the workflow as edited. */
+  runInput?: Data
 }
 
-export function TriggerCard({ workflow, open, hasRun }: Props) {
+export function TriggerCard({ workflow, open, runInput }: Props) {
   const { id, triggerType, triggerInput } = workflow
   const parsed = parseTriggerInput(triggerInput)
   const [prefersJson, setPrefersJson] = useState(!parsed.ok)
+  // A re-run can use older data than the data shown here.
+  const hasRun = parsed.ok && JSON.stringify(parsed.data) === JSON.stringify(runInput)
   const isManual = triggerType === 'manual'
   const formData = parsed.ok && fitsForm(parsed.data) ? parsed.data : null
   const sample = SAMPLE_RECORDS.find(({ record }) => toText(record) === triggerInput)

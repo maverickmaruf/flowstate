@@ -21,7 +21,9 @@ export function defineAction<Config extends object>(action: Action<Config>): Act
 /** Text the user must fill in. Keeps surrounding spaces, rejects blank. */
 export function requiredText(label: string) {
   const message = `${label} is required`
-  return z.string(message).refine((text) => text.trim() !== '', message)
+  return z
+    .string({ error: ({ input }) => (input === undefined ? message : `${label} must be text`) })
+    .refine((text) => text.trim() !== '', message)
 }
 
 /** A required field can still end up blank once its variables are filled in. */

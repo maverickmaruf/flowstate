@@ -10,8 +10,8 @@ export interface RunOptions {
   stepDelayMs?: number
   /** Called with a fresh snapshot after every state change. */
   onUpdate?: (run: Run) => void
-  /** Called after a step succeeds, e.g. to put a created task on the board. */
-  onStepSuccess?: (step: Step, output: Data) => void
+  /** Delivers a step's result, e.g. puts a created task on the board. If it throws, the step fails. */
+  onStepSuccess?: (step: Step, output: Data, runId: string) => void
 }
 
 export type RunOutcome = { ok: true; run: Run } | { ok: false; issues: ValidationIssue[] }
@@ -80,6 +80,7 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
       result.reads = Object.values(config).flatMap((value) => (typeof value === 'string' ? findReferences(value) : []))
       result.resolvedConfig = resolveConfig(config, context)
       outcome = action.run(result.resolvedConfig, { context, now: new Date() })
+      onStepSuccess?.(step, structuredClone(outcome.output), run.id)
     } catch (error) {
       const detail = error instanceof UnresolvedVariableError ? error.detail : { message: (error as Error).message }
       result.durationMs = performance.now() - startedAt
@@ -96,7 +97,6 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
     result.output = structuredClone(outcome.output)
     context.steps[step.key] = outcome.output
     log('success', `Step "${step.key}" succeeded`, step.id)
-    onStepSuccess?.(step, structuredClone(outcome.output))
 
     let nextIndex = index + 1
     if (outcome.next) {

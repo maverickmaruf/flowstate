@@ -29,6 +29,11 @@ it('reports missing required config on the right step and field', () => {
   expect(messages([task('   ')])).toEqual(['Task title is required'])
 })
 
+it('tells a wrong type apart from a missing value', () => {
+  expect(messages([['task', 'create_task', { title: 5 }]])).toEqual(['Task title must be text'])
+  expect(messages([['task', 'create_task', { title: 'x', dueInDays: 'soon' }]])[0]).toContain('whole number')
+})
+
 it('reports unknown steps with a suggestion', () => {
   expect(messages([format, task('{{steps.fromat.title}}')])[0]).toContain('Did you mean "format"?')
 })
@@ -62,6 +67,15 @@ it('reports conditions with a bad path, missing value or backwards jump', () => 
   expect(messages([condition({ path: '{{steps.nope.x}}' })])[0]).toContain('no step called "nope"')
   expect(messages([condition({ value: '' })])).toEqual(['Value to compare with is required'])
   expect(messages([format, condition({ onFalse: 'skip_to:format' })])[0]).toContain('not below this step')
+  expect(messages([condition({ path: '{{trigger.a}} {{trigger.b}}' })])).toEqual(['Choose a single field, such as trigger.title'])
+})
+
+it('ignores a leftover value that the form hides', () => {
+  expect(messages([condition({ op: 'is_empty', value: '{{steps.deleted.x}}' })])).toEqual([])
+})
+
+it.each(['user.name', 'title ', '{x}'])('rejects the trigger field %j, which no variable could reach', (field) => {
+  expect(messages([task('x')], { [field]: 'x' })[0]).toContain(`Rename the field "${field}"`)
 })
 
 it('limits the number of steps and the size of the input', () => {
