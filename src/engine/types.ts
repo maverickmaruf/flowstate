@@ -55,6 +55,8 @@ export interface StepResult {
   status: StepStatus
   /** Snapshot of the context the step received. */
   input: RunContext | null
+  /** Paths of the variables used in the step's config. */
+  reads?: string[]
   /** The step's config after variables were filled in. */
   resolvedConfig: Data | null
   output: Data | null

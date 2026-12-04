@@ -1,6 +1,20 @@
-import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Copy, Download, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { useState } from 'react'
 import type { Workflow } from '../engine/types'
 import { addWorkflow, deleteWorkflow, duplicateWorkflow, selectWorkflow, updateWorkflow, useStore } from '../store'
+import { templates } from '../templates'
+import { exportWorkflow, importWorkflow } from '../transfer'
+
+const examples = templates.map((create) => ({ create, ...create() }))
+
+function download(workflow: Workflow) {
+  const url = URL.createObjectURL(new Blob([exportWorkflow(workflow)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${workflow.name.trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-') || 'workflow'}.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
 
 /** The name is edited in the builder, so "rename" just takes you there. */
 function focusName() {
@@ -45,6 +59,14 @@ function WorkflowItem({ workflow, selected }: { workflow: Workflow; selected: bo
           </button>
           <button
             className="icon-btn"
+            title="Export as JSON"
+            aria-label={`Export ${name} as JSON`}
+            onClick={() => download(workflow)}
+          >
+            <Download className="size-3.5" />
+          </button>
+          <button
+            className="icon-btn"
             title="Delete"
             aria-label={`Delete ${name}`}
             onClick={() => {
@@ -56,6 +78,44 @@ function WorkflowItem({ workflow, selected }: { workflow: Workflow; selected: bo
         </div>
       )}
     </li>
+  )
+}
+
+function ImportButton() {
+  const [errors, setErrors] = useState<string[]>([])
+
+  async function importFile(file: File) {
+    const result = importWorkflow(await file.text())
+    setErrors(result.ok ? [] : result.errors)
+    if (result.ok) addWorkflow(result.workflow)
+  }
+
+  return (
+    <>
+      <label className="btn mt-2 w-full cursor-pointer hover:bg-raised focus-within:outline-2 focus-within:outline-offset-2">
+        <Upload aria-hidden className="size-4" /> Import JSON
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          onChange={({ target }) => {
+            if (target.files?.[0]) void importFile(target.files[0])
+            target.value = '' // so choosing the same file again still triggers an import
+          }}
+        />
+      </label>
+      {errors.length > 0 && (
+        <div role="alert" className="mt-2 px-1 text-bad">
+          <p className="font-semibold">Could not import this file</p>
+          <ul className="mt-1 space-y-1 wrap-anywhere">
+            {errors.slice(0, 4).map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+            {errors.length > 4 && <li>and {errors.length - 4} more</li>}
+          </ul>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -81,6 +141,22 @@ export function WorkflowList() {
       >
         <Plus className="size-4" /> New workflow
       </button>
+      <ImportButton />
+
+      <h2 className="mt-6 mb-1 px-2.5 text-muted">Start from a template</h2>
+      <ul>
+        {examples.map(({ create, name, description }) => (
+          <li key={name}>
+            <button
+              className="w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-panel"
+              title={description}
+              onClick={() => addWorkflow(create())}
+            >
+              {name}
+            </button>
+          </li>
+        ))}
+      </ul>
     </fieldset>
   )
 }

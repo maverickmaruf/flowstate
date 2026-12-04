@@ -1,4 +1,5 @@
 import { Bell, GitBranch, ListTodo, Type, Webhook, type LucideIcon } from 'lucide-react'
+import { stringify } from '../engine/resolver'
 import type { ActionType, Data } from '../engine/types'
 
 /** "template" accepts {{variables}}, "path" is a single variable, "onFalse" picks a later step. */
@@ -9,6 +10,8 @@ export interface FieldSpec {
   options?: Record<string, string>
   placeholder?: string
   hidden?: (config: Data) => boolean
+  /** Variable fields take the full row unless this is set. */
+  half?: boolean
 }
 
 interface ActionForm {
@@ -19,6 +22,8 @@ interface ActionForm {
   fields: FieldSpec[]
   /** One line shown on the closed card. */
   summary: (config: Data) => string
+  /** One line shown once the step has run. Defaults to listing the output. */
+  outcome?: (output: Data, config: Data) => string
   /** Fields later steps can read. */
   outputs: (config: Data) => string[]
 }
@@ -30,6 +35,11 @@ const comparisons: Record<string, string> = {
   gt: 'is greater than',
   lt: 'is less than',
   is_empty: 'is empty',
+}
+
+/** "stop" -> "stop here", "skip_to:task" -> 'skip to "task"' */
+export function describeJump(onFalse: unknown): string {
+  return onFalse === 'stop' ? 'stop here' : `skip to "${`${onFalse}`.replace('skip_to:', '')}"`
 }
 
 export const actionForms: Record<ActionType, ActionForm> = {
@@ -65,10 +75,21 @@ export const actionForms: Record<ActionType, ActionForm> = {
     fields: [
       { name: 'path', label: 'Field to check', kind: 'path', placeholder: 'trigger.priority' },
       { name: 'op', label: 'Comparison', kind: 'select', options: comparisons },
-      { name: 'value', label: 'Value to compare with', kind: 'template', hidden: (config) => config.op === 'is_empty' },
+      {
+        name: 'value',
+        label: 'Value to compare with',
+        kind: 'template',
+        half: true,
+        hidden: (config) => config.op === 'is_empty',
+      },
       { name: 'onFalse', label: 'If false', kind: 'onFalse' },
     ],
-    summary: ({ path, op, value }) => `if ${path} ${comparisons[`${op}`]} ${op === 'is_empty' ? '' : value}`,
+    summary: ({ path, op, value, onFalse }) =>
+      path
+        ? `if ${path} ${comparisons[`${op}`]} ${op === 'is_empty' ? '' : value}, otherwise ${describeJump(onFalse)}`
+        : '',
+    outcome: ({ passed, actual }, { onFalse }) =>
+      `${passed ? 'True' : 'False'}, the value is "${stringify(actual)}": ${passed ? 'continue' : describeJump(onFalse)}`,
     outputs: () => ['passed', 'actual'],
   },
   create_task: {

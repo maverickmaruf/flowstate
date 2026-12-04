@@ -8,11 +8,28 @@ import { createWorkflow, noteToTask } from './templates'
 import { actionForms } from './ui/actionForms'
 
 const RUNS_PER_WORKFLOW = 20
+const OUTBOX_LIMIT = 100
+const TOAST_MS = 5000
+
+/** Something a run produced: a task, a notification or a simulated webhook. */
+export interface OutboxItem {
+  id: string
+  ts: string
+  workflowName: string
+  actionType: ActionType
+  data: Data
+  done: boolean
+}
 
 interface State {
   workflows: Workflow[]
   /** Newest first. */
   runs: Run[]
+  /** Newest first. */
+  outbox: OutboxItem[]
+  /** Notifications currently popped up on screen. */
+  toasts: OutboxItem[]
+  openTab: ActionType
   selectedId: string | null
   /** Step whose form is open in the builder. */
   openStepId: string | null
@@ -58,6 +75,9 @@ export const useStore = create<State>()(
     (): State => ({
       workflows: [starter],
       runs: [],
+      outbox: [],
+      toasts: [],
+      openTab: 'create_task',
       selectedId: starter.id,
       openStepId: null,
       inspectedStepId: null,
@@ -71,8 +91,9 @@ export const useStore = create<State>()(
       name: 'flowstate',
       version: 1,
       storage,
-      partialize: ({ workflows, runs, selectedId }) => ({
+      partialize: ({ workflows, runs, outbox, selectedId }) => ({
         workflows,
+        outbox,
         selectedId,
         runs: runs.filter((run) => run.status !== 'running'),
       }),
@@ -165,6 +186,37 @@ export function toggleStep(id: string) {
   set(({ openStepId }) => ({ openStepId: openStepId === id ? null : id, inspectedStepId: id }))
 }
 
+function deliver(workflowName: string, actionType: ActionType, data: Data) {
+  if (actionType === 'format_text' || actionType === 'condition') return
+  const item: OutboxItem = {
+    id: crypto.randomUUID(),
+    ts: new Date().toISOString(),
+    workflowName,
+    actionType,
+    data,
+    done: false,
+  }
+  set(({ outbox }) => ({ outbox: [item, ...outbox].slice(0, OUTBOX_LIMIT) }))
+  if (actionType === 'notify') {
+    set(({ toasts }) => ({ toasts: [...toasts, item] }))
+    setTimeout(() => dismissToast(item.id), TOAST_MS)
+  } else {
+    set({ openTab: actionType }) // a toast already shows notifications, so only tasks and webhooks switch tabs
+  }
+}
+
+export function dismissToast(id: string) {
+  set(({ toasts }) => ({ toasts: toasts.filter((toast) => toast.id !== id) }))
+}
+
+export function toggleDone(id: string) {
+  set(({ outbox }) => ({ outbox: outbox.map((item) => (item.id === id ? { ...item, done: !item.done } : item)) }))
+}
+
+export function clearOutbox(actionType: ActionType) {
+  set(({ outbox }) => ({ outbox: outbox.filter((item) => item.actionType !== actionType) }))
+}
+
 /** Runs the selected workflow, optionally with the input of an earlier run. */
 export async function startRun(input?: Data) {
   const workflow = getSelected(get())
@@ -175,6 +227,7 @@ export async function startRun(input?: Data) {
     const outcome = await runWorkflow(
       input ? { ...workflow, triggerInput: JSON.stringify(input) } : workflow,
       {
+        onStepSuccess: (step, output) => deliver(workflow.name, step.actionType, output),
         onUpdate: (run) =>
           set(({ runs }) => {
             const earlier = runs.filter((other) => other.id !== run.id)

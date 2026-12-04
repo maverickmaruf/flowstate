@@ -45,10 +45,9 @@ function History({ runs, viewed }: { runs: Run[]; viewed: Run }) {
 }
 
 function Changes({ result }: { result: StepResult }) {
-  if (!result.input || !result.output) return null
   return (
     <dl className="space-y-2">
-      {diffOutput(result.input, result.output).map(({ field, kind, before, after }) => (
+      {diffOutput(result).map(({ field, kind, before, after }) => (
         <div key={field} className="grid grid-cols-[7rem_1fr] gap-3 font-mono text-xs">
           <dt className="wrap-anywhere">
             {field}

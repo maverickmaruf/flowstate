@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { actions } from '../engine/actions'
 import { stringify } from '../engine/resolver'
 import { parseTriggerInput } from '../engine/trigger'
@@ -14,8 +15,8 @@ interface Props {
   triggerInput: string
   open: boolean
   issues: ValidationIssue[]
-  /** Only passed while it still matches the step as edited. */
-  result?: StepResult
+  /** Results in step order. Empty unless they still match the steps as edited. */
+  results: StepResult[]
 }
 
 function availableVariables(earlierSteps: Step[], triggerInput: string): string[] {
@@ -35,29 +36,59 @@ function borderColor(result: StepResult | undefined, hasIssues: boolean): string
   return 'border-line'
 }
 
-/** The wire into this card. It lights up once data has reached the step. */
-function Connector({ result }: { result?: StepResult }) {
+/**
+ * The wire into this card, lit along the path the run actually took. When a condition jumps
+ * ahead, the lit path leaves the wire, passes the skipped cards on the left and rejoins below.
+ */
+function Wire({ results, index }: { results: StepResult[]; index: number }) {
+  const isSkipped = (i: number) => results[i]?.status === 'skipped'
+  const reached = !!results[index]?.input
+  const detour = isSkipped(index) && results.slice(index).some((result) => result.input)
+  const starts = detour && !isSkipped(index - 1)
+  const ends = detour && !isSkipped(index + 1)
+
+  let lit = 'h-0'
+  if (reached) lit = isSkipped(index - 1) ? 'top-1/2 h-1/2' : 'top-0 h-full'
+  else if (starts) lit = 'top-0 h-1/2'
+
   return (
-    <div aria-hidden className="relative mx-auto h-6 w-0.5 bg-line">
-      <div
-        className={`absolute inset-0 origin-top transition-transform duration-300 ${result?.status === 'failed' ? 'bg-bad' : 'bg-ok'} ${result?.input ? 'scale-y-100' : 'scale-y-0'}`}
-      />
-    </div>
+    <>
+      {detour && (
+        <div
+          aria-hidden
+          className={`absolute -left-3 -z-10 w-[calc(50%+0.75rem)] border-l-2 border-ok ${starts ? 'top-3 rounded-tl-lg border-t-2' : 'top-0'} ${ends ? '-bottom-3 rounded-bl-lg border-b-2' : 'bottom-0'}`}
+        />
+      )}
+      <div aria-hidden className="relative mx-auto h-6 w-0.5 bg-line">
+        <div
+          className={`absolute w-full transition-[height] duration-300 ${lit} ${results[index]?.status === 'failed' ? 'bg-bad' : 'bg-ok'}`}
+        />
+      </div>
+    </>
   )
 }
 
-export function StepCard({ step, steps, triggerInput, open, issues, result }: Props) {
-  const { icon: Icon, fields, summary } = actionForms[step.actionType]
+export function StepCard({ step, steps, triggerInput, open, issues, results }: Props) {
+  const { icon: Icon, fields, summary, outcome } = actionForms[step.actionType]
   const index = steps.indexOf(step)
   const errorFor = (field: string) => issues.find((issue) => issue.field === field)?.message
+  const result: StepResult | undefined = results[index]
+  const card = useRef<HTMLElement>(null)
+  const isRunning = result?.status === 'running'
+
+  useEffect(() => {
+    if (isRunning) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [isRunning])
+
   const passedOver = result?.status === 'skipped' || result?.status === 'not_run'
 
   return (
-    <li>
-      <Connector result={result} />
+    <li className="relative isolate">
+      <Wire results={results} index={index} />
       <section
+        ref={card}
         aria-label={`Step ${index + 1}: ${step.key}`}
-        className={`rounded-xl border bg-panel transition-colors duration-300 ${borderColor(result, issues.length > 0)} ${passedOver ? 'border-dashed' : ''}`}
+        className={`scroll-mb-14 rounded-xl border bg-panel transition-colors duration-300 ${borderColor(result, issues.length > 0)} ${passedOver ? 'border-dashed' : ''}`}
       >
         <button
           className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left"
@@ -76,6 +107,8 @@ export function StepCard({ step, steps, triggerInput, open, issues, result }: Pr
           </span>
           {result && <StatusBadge status={result.status} />}
         </button>
+
+        {result?.error && <p className="px-4 pb-3 wrap-anywhere text-bad">{result.error.message}</p>}
 
         {open && (
           <div className="px-4 pb-4">
@@ -126,12 +159,12 @@ export function StepCard({ step, steps, triggerInput, open, issues, result }: Pr
 
         {result?.output && (
           <p className="truncate border-t border-line px-4 py-2 font-mono text-xs whitespace-pre text-ok">
-            {Object.entries(result.output)
-              .map(([field, value]) => `${field}: ${stringify(value)}`)
-              .join('   ')}
+            {outcome?.(result.output, step.config) ??
+              Object.entries(result.output)
+                .map(([field, value]) => `${field}: ${stringify(value)}`)
+                .join('   ')}
           </p>
         )}
-        {result?.error && <p className="border-t border-line px-4 py-2 text-bad">{result.error.message}</p>}
       </section>
     </li>
   )

@@ -11,6 +11,11 @@ export const SAMPLE_RECORDS = [
     label: 'New support ticket',
     record: { subject: 'cannot log in', customer: 'Nadia', priority: 'high', waitingHours: 5 },
   },
+  {
+    id: 'low-ticket',
+    label: 'Low-priority ticket',
+    record: { subject: 'typo on the pricing page', customer: 'Omar', priority: 'low', waitingHours: 1 },
+  },
 ]
 
 /** Parses the trigger payload. Returns a readable error instead of throwing. */

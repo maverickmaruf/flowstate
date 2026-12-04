@@ -1,5 +1,5 @@
-import { stringify } from './resolver'
-import type { Data, RunContext } from './types'
+import { lookup, stringify } from './resolver'
+import type { StepResult } from './types'
 
 export interface FieldChange {
   field: string
@@ -9,14 +9,15 @@ export interface FieldChange {
 }
 
 /**
- * Compares a step's output with the data it received. A field counts as changed when the
- * most recent earlier value with the same name (from a step, else the trigger) is different.
+ * Compares a step's output with the values it used. A field only counts as changed if the step
+ * read a value of the same name, so a task's priority is never mistaken for an edited ticket priority.
  */
-export function diffOutput(input: RunContext, output: Data): FieldChange[] {
-  const upstream: Data = Object.assign({}, input.trigger, ...Object.values(input.steps))
+export function diffOutput({ input, output, reads = [] }: StepResult): FieldChange[] {
+  if (!input || !output) return []
   return Object.entries(output).map(([field, after]) => {
-    if (!Object.hasOwn(upstream, field)) return { field, kind: 'added', after }
-    const before = upstream[field]
+    const source = reads.find((path) => path.endsWith(`.${field}`))
+    if (!source) return { field, kind: 'added', after }
+    const before = lookup(source, input)
     return { field, kind: stringify(before) === stringify(after) ? 'same' : 'changed', before, after }
   })
 }

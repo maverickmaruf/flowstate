@@ -82,7 +82,7 @@ export function Builder({ workflow }: { workflow: Workflow }) {
               triggerInput={workflow.triggerInput}
               open={step.id === openStepId}
               issues={issues.filter((issue) => issue.stepId === step.id)}
-              result={run?.stepResults.find((result) => result.stepId === step.id)}
+              results={run?.stepResults ?? []}
             />
           ))}
         </ol>

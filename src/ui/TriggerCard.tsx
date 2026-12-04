@@ -35,7 +35,7 @@ export function TriggerCard({ workflow }: { workflow: Workflow }) {
           <select
             aria-label="Sample record"
             className="input w-auto"
-            value={sample?.id}
+            value={sample?.id ?? ''}
             onChange={(event) => {
               const next = SAMPLE_RECORDS.find((option) => option.id === event.target.value)
               if (next) updateWorkflow(id, { triggerInput: toText(next.record) })

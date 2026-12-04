@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import type { Data, Step } from '../engine/types'
-import type { FieldSpec } from './actionForms'
+import { describeJump, type FieldSpec } from './actionForms'
 
 interface Props {
   spec: FieldSpec
@@ -36,8 +36,10 @@ export function FieldInput({ spec, config, error, variables, laterSteps, onChang
         spec.kind === 'select'
           ? { ...spec.options }
           : {
-              stop: 'stop here',
-              ...Object.fromEntries(laterSteps.map((step) => [`skip_to:${step.key}`, `skip to "${step.key}"`])),
+              stop: describeJump('stop'),
+              ...Object.fromEntries(
+                laterSteps.map((step) => [`skip_to:${step.key}`, describeJump(`skip_to:${step.key}`)]),
+              ),
             }
       // Keep showing a target that was renamed, moved or deleted, so the form never hides the real value.
       if (!(value in options)) options[value] = `${value.replace('skip_to:', '')} (not available)`
@@ -78,7 +80,7 @@ export function FieldInput({ spec, config, error, variables, laterSteps, onChang
   }
 
   return (
-    <div className={`group ${takesVariables ? 'col-span-full' : ''}`}>
+    <div className={`group ${takesVariables && !spec.half ? 'col-span-full' : ''}`}>
       <label htmlFor={id} className="mb-1 block text-muted">
         {spec.label}
       </label>

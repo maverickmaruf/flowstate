@@ -1,6 +1,6 @@
 import { actions } from './actions'
 import type { ActionResult } from './actions/action'
-import { resolveConfig, UnresolvedVariableError } from './resolver'
+import { findReferences, resolveConfig, UnresolvedVariableError } from './resolver'
 import { parseTriggerInput } from './trigger'
 import type { Data, LogEntry, Run, RunContext, Step, StepResult, ValidationIssue, Workflow } from './types'
 import { sortSteps, validateWorkflow } from './validation'
@@ -76,7 +76,9 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
     const startedAt = performance.now()
     let outcome: ActionResult
     try {
-      result.resolvedConfig = resolveConfig(action.schema.parse(step.config) as Data, context)
+      const config = action.schema.parse(step.config) as Data
+      result.reads = Object.values(config).flatMap((value) => (typeof value === 'string' ? findReferences(value) : []))
+      result.resolvedConfig = resolveConfig(config, context)
       outcome = action.run(result.resolvedConfig, { context, now: new Date() })
     } catch (error) {
       const detail = error instanceof UnresolvedVariableError ? error.detail : { message: (error as Error).message }

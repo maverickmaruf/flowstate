@@ -1,6 +1,8 @@
 import { getSelected, useStore } from './store'
 import { Builder } from './ui/Builder'
+import { OutputDock } from './ui/OutputDock'
 import { RunInspector } from './ui/RunInspector'
+import { Toasts } from './ui/Toasts'
 import { WorkflowList } from './ui/WorkflowList'
 
 export default function App() {
@@ -14,14 +16,17 @@ export default function App() {
           Your browser storage is full or blocked, so changes will be lost when you close this page.
         </p>
       )}
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[14rem_minmax(0,1fr)_minmax(24rem,32%)]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[15.5rem_minmax(0,1fr)_minmax(24rem,32%)]">
         <nav aria-label="Workflows" className="border-line max-lg:border-b lg:overflow-y-auto lg:border-r">
           <WorkflowList />
         </nav>
         {workflow ? (
           <>
-            <main className="min-w-0 lg:overflow-y-auto">
-              <Builder key={workflow.id} workflow={workflow} />
+            <main className="flex min-h-0 min-w-0 flex-col">
+              <div className="min-h-0 flex-1 lg:overflow-y-auto">
+                <Builder key={workflow.id} workflow={workflow} />
+              </div>
+              <OutputDock />
             </main>
             <aside aria-label="Run Inspector" className="min-w-0 border-line bg-panel max-lg:border-t lg:overflow-y-auto lg:border-l">
               <RunInspector workflow={workflow} />
@@ -31,6 +36,7 @@ export default function App() {
           <main className="grid place-items-center p-8 text-muted lg:col-span-2">Create a workflow to get started.</main>
         )}
       </div>
+      <Toasts />
     </div>
   )
 }
