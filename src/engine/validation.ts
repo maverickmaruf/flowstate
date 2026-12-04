@@ -4,6 +4,10 @@ import { findReferences, hasUnclosedVariable, toPath } from './resolver'
 import { parseTriggerInput } from './trigger'
 import type { Step, ValidationIssue, Workflow } from './types'
 
+/** Keeps runs readable and saved data small. */
+export const MAX_STEPS = 20
+export const MAX_INPUT_LENGTH = 5000
+
 export function sortSteps(steps: Step[]): Step[] {
   return [...steps].sort((a, b) => a.order - b.order)
 }
@@ -69,9 +73,15 @@ export function validateWorkflow(workflow: Workflow): ValidationIssue[] {
 
   if (workflow.name.trim() === '') issues.push({ field: 'name', message: 'Workflow name is required.' })
   if (steps.length === 0) issues.push({ field: 'steps', message: 'Add at least one step.' })
+  if (steps.length > MAX_STEPS) {
+    issues.push({ field: 'steps', message: `A workflow can have up to ${MAX_STEPS} steps. This one has ${steps.length}.` })
+  }
 
   const trigger = parseTriggerInput(workflow.triggerInput)
   if (!trigger.ok) issues.push({ field: 'triggerInput', message: trigger.message })
+  if (workflow.triggerInput.length > MAX_INPUT_LENGTH) {
+    issues.push({ field: 'triggerInput', message: `Trigger input is limited to ${MAX_INPUT_LENGTH} characters.` })
+  }
 
   return [...issues, ...steps.flatMap((step, index) => validateStep(step, index, steps))]
 }

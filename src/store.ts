@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './engine/zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { runWorkflow } from './engine/runner'
@@ -6,6 +6,7 @@ import { workflowSchema, type ActionType, type Data, type Run, type Step, type W
 import { sortSteps } from './engine/validation'
 import { createWorkflow, noteToTask } from './templates'
 import { actionForms } from './ui/actionForms'
+import { focusProblem } from './ui/focusProblem'
 
 /** openStepId when the trigger card is open. */
 export const TRIGGER = 'trigger'
@@ -13,6 +14,7 @@ export const TRIGGER = 'trigger'
 const RUNS_PER_WORKFLOW = 20
 const OUTBOX_LIMIT = 100
 const TOAST_MS = 5000
+const UNDO_MS = 8000
 
 /** Something a run produced: a task, a notification or a simulated webhook. */
 export interface OutboxItem {
@@ -42,6 +44,10 @@ interface State {
   viewedRunId: string | null
   /** Run whose results still match the steps in the builder. Cleared by any edit. */
   currentRunId: string | null
+  /** The steps or input changed after the latest run. */
+  editedSinceRun: boolean
+  /** The last deletion, while it can still be taken back. */
+  undo: { message: string; restore: () => void } | null
   /** Validation issues stay hidden until the user first tries to run. */
   showIssues: boolean
   isRunning: boolean
@@ -86,6 +92,8 @@ export const useStore = create<State>()(
       inspectedStepId: null,
       viewedRunId: null,
       currentRunId: null,
+      editedSinceRun: false,
+      undo: null,
       showIssues: false,
       isRunning: false,
       saveFailed: false,
@@ -113,6 +121,7 @@ const nothingSelected = {
   inspectedStepId: null,
   viewedRunId: null,
   currentRunId: null,
+  editedSinceRun: false,
   showIssues: false,
 }
 
@@ -133,7 +142,33 @@ export function duplicateWorkflow(source: Workflow) {
   addWorkflow(createWorkflow({ ...source, name: `${source.name} copy`, steps: sortSteps(source.steps) }))
 }
 
+function offerUndo(message: string, restore: () => void) {
+  const undo = { message, restore }
+  set({ undo })
+  setTimeout(() => {
+    if (get().undo === undo) set({ undo: null })
+  }, UNDO_MS)
+}
+
+export function undoDelete() {
+  const { undo } = get()
+  set({ undo: null })
+  undo?.restore()
+}
+
 export function deleteWorkflow(id: string) {
+  const before = get()
+  const index = before.workflows.findIndex((workflow) => workflow.id === id)
+  const deleted = before.workflows[index]
+  const deletedRuns = before.runs.filter((run) => run.workflowId === id)
+  offerUndo(`Deleted "${deleted.name}"`, () =>
+    set(({ workflows, runs }) => ({
+      workflows: workflows.toSpliced(index, 0, deleted),
+      runs: [...runs, ...deletedRuns],
+      selectedId: id,
+      ...nothingSelected,
+    })),
+  )
   set((state) => {
     const workflows = state.workflows.filter((workflow) => workflow.id !== id)
     const runs = state.runs.filter((run) => run.workflowId !== id)
@@ -143,11 +178,13 @@ export function deleteWorkflow(id: string) {
 }
 
 export function updateWorkflow(id: string, patch: Partial<Workflow>) {
-  set(({ workflows, currentRunId }) => ({
+  const changesRun = !!patch.steps || patch.triggerInput !== undefined
+  set(({ workflows, currentRunId, editedSinceRun }) => ({
     workflows: workflows.map((workflow) =>
       workflow.id === id ? { ...workflow, ...patch, updatedAt: new Date().toISOString() } : workflow,
     ),
-    currentRunId: patch.steps || patch.triggerInput !== undefined ? null : currentRunId,
+    currentRunId: changesRun ? null : currentRunId,
+    editedSinceRun: editedSinceRun || (changesRun && currentRunId !== null),
   }))
 }
 
@@ -183,6 +220,13 @@ export function moveStep(id: string, by: -1 | 1) {
 }
 
 export function deleteStep(id: string) {
+  const workflow = getSelected(get())
+  const deleted = workflow?.steps.find((step) => step.id === id)
+  if (!workflow || !deleted) return
+  offerUndo(`Deleted step "${deleted.key}"`, () => {
+    if (get().selectedId !== workflow.id) selectWorkflow(workflow.id)
+    updateSteps((steps) => steps.toSpliced(deleted.order, 0, deleted))
+  })
   updateSteps((steps) => steps.filter((step) => step.id !== id))
 }
 
@@ -243,6 +287,7 @@ export async function startRun(input?: Data) {
               ],
               viewedRunId: run.id,
               currentRunId: run.id,
+              editedSinceRun: false,
               inspectedStepId: run.stepResults.findLast((result) => result.input)?.stepId ?? null,
               openStepId: run.stepResults.find((result) => result.status === 'failed')?.stepId ?? null,
               showIssues: false,
@@ -253,6 +298,7 @@ export async function startRun(input?: Data) {
     if (!outcome.ok) {
       const [first] = outcome.issues
       set({ showIssues: true, openStepId: first?.field === 'triggerInput' ? TRIGGER : (first?.stepId ?? null) })
+      focusProblem(first?.stepId)
     }
   } finally {
     set({ isRunning: false })

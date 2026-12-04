@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 export const ACTION_TYPES = ['format_text', 'condition', 'create_task', 'notify', 'webhook_sim'] as const
 export type ActionType = (typeof ACTION_TYPES)[number]
@@ -75,7 +75,8 @@ export interface Run {
   id: string
   workflowId: string
   input: Data
-  status: 'running' | 'success' | 'failed'
+  /** "stopped" means a condition ended the run early. That is not a failure. */
+  status: 'running' | 'success' | 'stopped' | 'failed'
   startedAt: string
   finishedAt: string | null
   stepResults: StepResult[]

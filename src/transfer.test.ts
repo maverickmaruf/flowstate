@@ -15,6 +15,7 @@ it('round-trips a workflow with fresh ids', () => {
 
 it('explains what is wrong with a bad file', () => {
   expect(importWorkflow('{nope')).toEqual({ ok: false, errors: ['This file is not valid JSON.'] })
+  expect(importWorkflow(' '.repeat(200_000))).toEqual({ ok: false, errors: ['This file is too large. The limit is 100 KB.'] })
   expect(importWorkflow('[]')).toMatchObject({ ok: false })
 
   const file = JSON.parse(exportWorkflow(templates[0]()))

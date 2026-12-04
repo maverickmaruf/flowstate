@@ -32,9 +32,11 @@ Connect a trigger to a sequence of actions, press **Run**, and watch data flow s
 ## ✨ Features
 
 - **Step-by-Step Run Inspector** — Inspect every step's `Input`, `Output`, `Settings with values filled in`, **What changed** field-level diffs, execution duration (`durationMs`), timestamped logs, and the last **20 runs** per workflow.
-- **Visual Conditional Branching** — `Condition` steps can halt execution or skip ahead (`skip_to:<stepKey>`). Both `true` and `false` wires are drawn directly on the workflow canvas, highlighting the branch taken while marking bypassed steps as **Skipped**.
+- **Visual Conditional Branching** — `Condition` steps can end a run early (marked **Stopped**, not failed) or skip ahead (`skip_to:<stepKey>`). Both `true` and `false` wires are drawn directly on the workflow canvas, highlighting the branch taken while marking bypassed steps as **Skipped**.
 - **One-Click Error Recovery** — Unresolved `{{trigger.*}}` or `{{steps.<key>.*}}` references display available keys, suggest the closest match, and render a **Fix it** button (`applySuggestion`) to patch the typo and re-run immediately.
-- **Pre-Flight Validation** — Invalid workflows never start. Missing settings, duplicate or malformed step keys, unclosed `{{`, backward/unknown step references, and invalid trigger JSON are caught upfront and linked directly to the step that needs attention.
+- **Pre-Flight Validation** — Invalid workflows never start. Missing settings, duplicate or malformed step keys, unclosed `{{`, backward/unknown step references, and invalid trigger JSON are caught upfront, and the cursor jumps straight to the first field that needs attention.
+- **Plain-Form Trigger Data** — Edit trigger values in labelled fields, load an example with one click, or switch to raw JSON. Numbers stay numbers, so conditions can compare them.
+- **Undo & Quick Iteration** — Deleted steps and workflows (including run history) can be restored with **Undo**. Press **Ctrl/Cmd + Enter** to run, and the Run Inspector tells you when a workflow was **edited since this run**.
 - **Safe Path-Only Variable Resolution** — Template variables are resolved in a single pass via `Object.hasOwn` lookups. Nothing is ever evaluated as code, and `{{...}}` inside trigger data is never re-expanded.
 - **Portable JSON Import / Export** — Export workflows to clean JSON (stripping runtime IDs, order indices, and timestamps) and import files with Zod schema validation that reports errors by step number and field name.
 - **Client-Side Persistence & Output Dock** — Workflows, run history, and up to 100 recent outbox items (created tasks, notifications, and simulated webhook requests) persist locally in `localStorage` under the `flowstate` key.
@@ -43,7 +45,7 @@ Connect a trigger to a sequence of actions, press **Run**, and watch data flow s
 
 ## 🧭 Walkthrough
 
-You can explore FlowState's core capabilities immediately using the three built-in templates in the sidebar:
+You can explore FlowState's core capabilities immediately using the four built-in templates in the sidebar:
 
 ### 1. Run *"Note to task"*
 Cleans up a raw note payload (`"  buy oat milk  "` → `"Buy Oat Milk"`), creates a due-dated task on the **Task Board**, and fires a toast + dock notification.
@@ -55,7 +57,10 @@ Click the trigger card (`When a new record arrives`) to switch between the high-
   <img src="docs/branch.png" alt="A workflow run where a condition skipped the urgent notification step and highlighted the false branch" width="100%" />
 </div>
 
-### 3. Run *"Broken on purpose"* (One-Click Auto-Fix)
+### 3. Run *"Urgent notes only"* (Keyword Filter)
+Creates a task because the note's title contains "urgent". Open the trigger card, click the **New note** example, and run again: the condition ends the run as **Stopped** and no task is created.
+
+### 4. Run *"Broken on purpose"* (One-Click Auto-Fix)
 The `task` step intentionally references `{{steps.format.titel}}`. Running it stops the pipeline before `notify` (marked **Not run**), surfaces the available keys in `steps.format`, and lets you click **Fix it** followed by **Fixed, re-run**.
 
 <div align="center">
@@ -70,15 +75,15 @@ The `task` step intentionally references `{{steps.format.titel}}`. Running it st
 
 | Mode | Label | Behavior |
 | --- | --- | --- |
-| `manual` | **When I run it** | Accepts any valid JSON object payload typed directly in the trigger editor. |
-| `sample_record` | **When a new record arrives** | Lets you switch between built-in sample payloads (`New note`, `New support ticket`, `Low-priority ticket`). |
+| `manual` | **When I run it** | Accepts any JSON object, edited as a simple form or as raw JSON. |
+| `sample_record` | **When a new record arrives** | Lets you switch between built-in sample payloads (`New note`, `New support ticket`, `Low-priority ticket`, `Urgent note`). |
 
 ### Actions
 
 | Action | Key | Capabilities |
 | --- | --- | --- |
 | **Format text** | `format_text` | Transforms resolved text using `upper`, `lower`, `title`, `trim`, or `slug` into a custom `outputField`. |
-| **Condition** | `condition` | Compares a path using `equals`, `not_equals`, `contains`, `gt`, `lt`, or `is_empty`; on false, either stops (`stop`) or jumps (`skip_to:<stepKey>`). |
+| **Condition** | `condition` | Compares a path using `equals`, `not_equals`, `contains` (ignores case), `gt`, `lt`, or `is_empty`; on false, either stops (`stop`) or jumps (`skip_to:<stepKey>`). |
 | **Create task** | `create_task` | Creates a task with `title`, `priority` (`low`, `medium`, `high`), and optional `dueInDays` (`0–3650`), adding it to the **Task Board**. |
 | **Show notification** | `notify` | Emits an in-app toast and records a notification (`info`, `success`, `warning`, `error`) in the **Notifications** tab. |
 | **Webhook (simulated)** | `webhook_sim` | Validates an `http(s)` URL and records the simulated `GET`, `POST`, `PUT`, `PATCH`, or `DELETE` request in **Simulated webhooks**. |
@@ -112,6 +117,7 @@ flowstate/
     │   ├── trigger.ts        # Sample records & safe JSON payload parser
     │   ├── types.ts          # Zod schemas and TypeScript domain types
     │   ├── validation.ts     # Pre-flight workflow, variable, and branch checks
+    │   ├── zod.ts           # Zod configured to never generate code at runtime
     │   └── *.test.ts         # Unit tests for resolver, diff, validation, fix, and runner
     ├── ui/                   # React components, SVG branch wires, and Run Inspector
     ├── store.ts              # Zustand state + localStorage persistence
@@ -160,7 +166,7 @@ Then open **http://localhost:5173** in your browser.
 | --- | --- |
 | `npm run dev` | Start the Vite development server with HMR. |
 | `npm run lint` | Run `oxlint` across all TypeScript and React files. |
-| `npm test` | Run the Vitest unit test suite (engine + import/export tests). |
+| `npm test` | Run the Vitest unit test suite (engine, import/export, and undo tests). |
 | `npm run build` | Type-check (`tsc -b`) and build the production bundle into `dist/`. |
 | `npm run preview` | Preview the built `dist/` bundle locally. |
 
@@ -170,6 +176,9 @@ Then open **http://localhost:5173** in your browser.
 
 - **No code execution:** Variable interpolation uses plain own-property path traversal (`Object.hasOwn`)—never `eval` or dynamic code execution.
 - **Zero backend / zero outbound network requests:** Everything runs in your browser.
+- **Strict security headers:** [`vercel.json`](vercel.json) sets a Content Security Policy that blocks `eval`, inline scripts, and third-party requests when deployed on Vercel.
+- **Size limits:** Up to 20 steps per workflow, 5,000 characters of trigger data, and 100 KB per imported file.
+- **Local data is not encrypted:** Workflows and runs are saved as plain text in your browser, so don't enter passwords or other secrets.
 - **Webhooks are simulated:** `webhook_sim` validates the URL and logs the exact request payload in the **Simulated webhooks** tab without sending network traffic.
 - **Sample record triggers are local:** The `New record` trigger lets you test against curated sample payloads rather than a live external polling service.
 - **Visual pacing delay:** Each step pauses for `0.4s` (`stepDelayMs = 400`) during interactive runs so you can watch execution progress live; reported `durationMs` timings exclude this delay.
@@ -179,4 +188,5 @@ Then open **http://localhost:5173** in your browser.
 ## 🙌 Acknowledgments
 
 - Built for **Glitch the Forkship 2026 — Problem 3 (FlowState: The Workflow Builder)**.
+- Several features, including the trigger form, undo, and size limits, were adapted from a teammate's version of FlowState.
 - **AI Assistance:** Originally built with Claude Code during the hackathon, with repository tooling and documentation polished with AI assistance.

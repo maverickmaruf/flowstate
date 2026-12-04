@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import { assertNotBlank, defineAction, requiredText } from './action'
 
 const dueMessage = 'Due in days must be a whole number from 0 to 3650'

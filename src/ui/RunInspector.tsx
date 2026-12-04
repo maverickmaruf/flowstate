@@ -37,7 +37,7 @@ function History({ runs, viewed }: { runs: Run[]; viewed: Run }) {
           onClick={() => useStore.setState({ viewedRunId: run.id, inspectedStepId: null })}
         >
           <span
-            className={`block w-full rounded-xs ${{ success: 'h-full bg-ok', failed: 'h-1/2 bg-bad', running: 'h-full bg-busy' }[run.status]}`}
+            className={`block w-full rounded-xs ${{ success: 'h-full bg-ok', stopped: 'h-3/4 bg-muted', failed: 'h-1/2 bg-bad', running: 'h-full bg-busy' }[run.status]}`}
           />
         </button>
       ))}
@@ -130,7 +130,7 @@ function Log({ entries }: { entries: LogEntry[] }) {
 }
 
 export function RunInspector({ workflow }: { workflow: Workflow }) {
-  const { runs: allRuns, viewedRunId, inspectedStepId, isRunning } = useStore()
+  const { runs: allRuns, viewedRunId, inspectedStepId, isRunning, editedSinceRun } = useStore()
   const runs = allRuns.filter((run) => run.workflowId === workflow.id)
   const run = runs.find((other) => other.id === viewedRunId) ?? runs[0]
 
@@ -158,6 +158,7 @@ export function RunInspector({ workflow }: { workflow: Workflow }) {
           <p role="status" className="mt-0.5 flex items-center gap-2 whitespace-nowrap text-muted">
             <StatusBadge status={run.status} /> {time(run.startedAt)}
           </p>
+          {editedSinceRun && run === runs[0] && <p className="mt-0.5">Edited since this run</p>}
         </div>
         <button className="btn" disabled={isRunning || !workflow.enabled} onClick={() => startRun(run.input)}>
           <RotateCcw aria-hidden className="size-4" /> Re-run with same input

@@ -1,7 +1,9 @@
-import { z } from 'zod'
+import { z } from './engine/zod'
 import { stepSchema, workflowSchema, type Workflow } from './engine/types'
 import { sortSteps } from './engine/validation'
 import { createWorkflow } from './templates'
+
+const MAX_FILE_LENGTH = 100 * 1024
 
 /** Ids, order and timestamps are left out: they are created fresh on import. */
 const fileSchema = workflowSchema
@@ -20,6 +22,7 @@ function describePath(path: PropertyKey[]): string {
 }
 
 export function importWorkflow(text: string): { ok: true; workflow: Workflow } | { ok: false; errors: string[] } {
+  if (text.length > MAX_FILE_LENGTH) return { ok: false, errors: ['This file is too large. The limit is 100 KB.'] }
   let data: unknown
   try {
     data = JSON.parse(text)

@@ -84,13 +84,13 @@ describe('branching', () => {
   const finalStep: [string, ActionType, Data] = ['final', 'create_task', { title: 'Follow up' }]
 
   it.each([
-    ['high', 'stop', ['success', 'success', 'success']],
-    ['low', 'stop', ['success', 'skipped', 'skipped']],
-    ['low', 'skip_to:final', ['success', 'skipped', 'success']],
-    ['low', 'skip_to:notify', ['success', 'success', 'success']],
-  ])('priority %s with %s', async (priority, onFalse, expected) => {
+    ['high', 'stop', 'success', ['success', 'success', 'success']],
+    ['low', 'stop', 'stopped', ['success', 'skipped', 'skipped']],
+    ['low', 'skip_to:final', 'success', ['success', 'skipped', 'success']],
+    ['low', 'skip_to:notify', 'success', ['success', 'success', 'success']],
+  ])('priority %s with %s ends as %s', async (priority, onFalse, status, expected) => {
     const result = await run({ priority }, [check(onFalse), notify, finalStep])
-    expect(result.status).toBe('success')
+    expect(result.status).toBe(status)
     expect(statuses(result)).toEqual(expected)
   })
 
@@ -103,7 +103,9 @@ describe('branching', () => {
   it.each([
     ['not_equals', 'a', 'b', true],
     ['contains', 'urgent fix', 'urgent', true],
-    ['contains', ['a', 'b'], 'b', true],
+    ['contains', 'URGENT fix', 'urgent', true],
+    ['contains', ['a', 'B'], 'b', true],
+    ['equals', 'High', 'high', false],
     ['gt', 10, '9', true],
     ['lt', '10', '9', false],
     ['is_empty', '  ', '', true],

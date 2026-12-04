@@ -63,3 +63,9 @@ it('reports conditions with a bad path, missing value or backwards jump', () => 
   expect(messages([condition({ value: '' })])).toEqual(['Value to compare with is required'])
   expect(messages([format, condition({ onFalse: 'skip_to:format' })])[0]).toContain('not below this step')
 })
+
+it('limits the number of steps and the size of the input', () => {
+  const steps = Array.from({ length: 21 }, (_, i): [string, ActionType, Data] => [`task${i}`, 'create_task', { title: 'x' }])
+  expect(messages(steps)).toEqual(['A workflow can have up to 20 steps. This one has 21.'])
+  expect(messages([task('x')], { title: 'x'.repeat(5000) })[0]).toContain('limited to 5000')
+})

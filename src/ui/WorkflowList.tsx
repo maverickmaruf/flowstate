@@ -69,9 +69,7 @@ function WorkflowItem({ workflow, selected }: { workflow: Workflow; selected: bo
             className="icon-btn"
             title="Delete"
             aria-label={`Delete ${name}`}
-            onClick={() => {
-              if (confirm(`Delete "${name}" and its run history?`)) deleteWorkflow(workflow.id)
-            }}
+            onClick={() => deleteWorkflow(workflow.id)}
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -157,6 +155,9 @@ export function WorkflowList() {
           </li>
         ))}
       </ul>
+      <p className="mt-6 px-2.5 text-xs text-muted">
+        Everything is saved in this browser, unencrypted. Don't enter passwords or other secrets.
+      </p>
     </fieldset>
   )
 }

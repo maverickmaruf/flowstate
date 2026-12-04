@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import { defineAction, requiredText } from './action'
 
 const transforms = {

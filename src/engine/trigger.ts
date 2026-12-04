@@ -16,7 +16,18 @@ export const SAMPLE_RECORDS = [
     label: 'Low-priority ticket',
     record: { subject: 'typo on the pricing page', customer: 'Omar', priority: 'low', waitingHours: 1 },
   },
+  {
+    id: 'urgent-note',
+    label: 'Urgent note',
+    record: { title: 'URGENT client bug', body: 'Checkout page is down', author: 'Mina' },
+  },
 ]
+
+/** Text and numbers can be edited as plain fields. Anything nested needs the JSON editor. */
+export function fitsForm(data: Data): boolean {
+  const values = Object.values(data)
+  return values.length > 0 && values.every((value) => typeof value === 'string' || typeof value === 'number')
+}
 
 /** Parses the trigger payload. Returns a readable error instead of throwing. */
 export function parseTriggerInput(text: string): { ok: true; data: Data } | { ok: false; message: string } {

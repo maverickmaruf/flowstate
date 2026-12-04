@@ -1,4 +1,5 @@
-import { getSelected, useStore } from './store'
+import { useEffect } from 'react'
+import { getSelected, startRun, useStore } from './store'
 import { Builder } from './ui/Builder'
 import { OutputDock } from './ui/OutputDock'
 import { RunInspector } from './ui/RunInspector'
@@ -8,6 +9,16 @@ import { WorkflowList } from './ui/WorkflowList'
 export default function App() {
   const workflow = useStore(getSelected)
   const saveFailed = useStore((state) => state.saveFailed)
+
+  useEffect(() => {
+    const runOnShortcut = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.repeat) return
+      event.preventDefault()
+      void startRun()
+    }
+    window.addEventListener('keydown', runOnShortcut)
+    return () => window.removeEventListener('keydown', runOnShortcut)
+  }, [])
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
@@ -23,7 +34,7 @@ export default function App() {
         {workflow ? (
           <>
             <main className="flex min-h-0 min-w-0 flex-col">
-              <div className="min-h-0 flex-1 lg:overflow-y-auto">
+              <div className="min-h-0 flex-1 scroll-pt-28 lg:overflow-y-auto">
                 <Builder key={workflow.id} workflow={workflow} />
               </div>
               <OutputDock />

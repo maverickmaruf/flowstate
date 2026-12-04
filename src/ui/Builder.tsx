@@ -4,6 +4,7 @@ import type { Workflow } from '../engine/types'
 import { sortSteps, validateWorkflow } from '../engine/validation'
 import { addStep, startRun, TRIGGER, updateWorkflow, useStore } from '../store'
 import { findBranches } from './branches'
+import { focusProblem } from './focusProblem'
 import { StepCard } from './StepCard'
 import { StepPalette } from './StepPalette'
 import { TriggerCard } from './TriggerCard'
@@ -17,12 +18,13 @@ export function Builder({ workflow }: { workflow: Workflow }) {
   const run = viewedRunId === currentRunId ? runs.find((other) => other.id === currentRunId) : undefined
 
   return (
-    <div className="mx-auto max-w-2xl px-5 py-6 pb-16 sm:px-10">
-      <header className="mb-5 flex items-start gap-4">
+    <div className="mx-auto max-w-2xl px-5 pt-2 pb-16 sm:px-10">
+      <header className="sticky top-0 z-10 -mx-5 mb-1 flex items-start gap-4 bg-ink px-5 py-4 sm:-mx-10 sm:px-10">
         <fieldset disabled={isRunning} className="min-w-0 flex-1">
           <input
             id="workflow-name"
             aria-label="Workflow name"
+            aria-invalid={issues.some((issue) => issue.field === 'name')}
             placeholder="Name this workflow"
             className="w-full rounded bg-transparent text-2xl font-semibold tracking-tight placeholder:text-muted"
             value={workflow.name}
@@ -39,7 +41,7 @@ export function Builder({ workflow }: { workflow: Workflow }) {
         <button
           className="btn-primary"
           disabled={isRunning || !workflow.enabled}
-          title={workflow.enabled ? undefined : 'Enable this workflow to run it'}
+          title={workflow.enabled ? 'Run (Ctrl+Enter)' : 'Enable this workflow to run it'}
           onClick={() => startRun()}
         >
           <Play aria-hidden className="size-4 fill-current" />
@@ -60,7 +62,10 @@ export function Builder({ workflow }: { workflow: Workflow }) {
                   {step ? (
                     <button
                       className="text-left hover:underline"
-                      onClick={() => useStore.setState({ openStepId: step.id })}
+                      onClick={() => {
+                        useStore.setState({ openStepId: step.id })
+                        focusProblem(step.id)
+                      }}
                     >
                       <span className="font-mono text-xs text-muted">{step.key || 'step'}</span> {issue.message}
                     </button>

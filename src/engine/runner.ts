@@ -101,6 +101,7 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
     let nextIndex = index + 1
     if (outcome.next) {
       const { next } = outcome
+      if (next.type === 'stop') run.status = 'stopped'
       nextIndex = next.type === 'stop' ? steps.length : steps.findIndex((other) => other.key === next.stepKey)
       passOver(run.stepResults.slice(index + 1, nextIndex), 'skipped', `skipped because "${step.key}" was false`)
     }
@@ -109,6 +110,11 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
 
   if (run.status === 'running') run.status = 'success'
   run.finishedAt = new Date().toISOString()
-  log(run.status === 'success' ? 'success' : 'error', `Run ${run.status === 'success' ? 'succeeded' : 'failed'}`)
+  const [level, summary] = {
+    success: ['success', 'Run succeeded'] as const,
+    stopped: ['warn', 'Run stopped by a condition'] as const,
+    failed: ['error', 'Run failed'] as const,
+  }[run.status]
+  log(level, summary)
   return { ok: true, run }
 }

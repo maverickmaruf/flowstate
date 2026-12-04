@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import { lookup, stringify, toPath, UnresolvedVariableError } from '../resolver'
 import type { RunContext } from '../types'
 import { defineAction, requiredText } from './action'
@@ -18,10 +18,12 @@ function compare(actual: unknown, op: (typeof OPS)[number], expected: string): b
       return stringify(actual) === expected
     case 'not_equals':
       return stringify(actual) !== expected
-    case 'contains':
+    case 'contains': {
+      const wanted = expected.toLowerCase()
       return Array.isArray(actual)
-        ? actual.some((item) => stringify(item) === expected)
-        : stringify(actual).includes(expected)
+        ? actual.some((item) => stringify(item).toLowerCase() === wanted)
+        : stringify(actual).toLowerCase().includes(wanted)
+    }
     case 'gt':
       return toNumber(actual) > toNumber(expected)
     case 'lt':

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import type { Data, RunContext } from '../types'
 
 export interface ActionResult {

@@ -1,9 +1,11 @@
 import { Inbox, MousePointerClick } from 'lucide-react'
+import { useState } from 'react'
 import { stringify } from '../engine/resolver'
-import { SAMPLE_RECORDS, parseTriggerInput } from '../engine/trigger'
+import { SAMPLE_RECORDS, fitsForm, parseTriggerInput } from '../engine/trigger'
 import type { Workflow } from '../engine/types'
 import { TRIGGER, updateWorkflow, useStore } from '../store'
 import { StatusBadge } from './status'
+import { TriggerForm } from './TriggerForm'
 
 const toText = (record: object) => JSON.stringify(record, null, 2)
 
@@ -17,8 +19,11 @@ interface Props {
 export function TriggerCard({ workflow, open, hasRun }: Props) {
   const { id, triggerType, triggerInput } = workflow
   const parsed = parseTriggerInput(triggerInput)
+  const [prefersJson, setPrefersJson] = useState(!parsed.ok)
+  const isManual = triggerType === 'manual'
+  const formData = parsed.ok && fitsForm(parsed.data) ? parsed.data : null
   const sample = SAMPLE_RECORDS.find(({ record }) => toText(record) === triggerInput)
-  const Icon = triggerType === 'manual' ? MousePointerClick : Inbox
+  const Icon = isManual ? MousePointerClick : Inbox
   const border = !parsed.ok ? 'border-bad' : hasRun ? 'border-ok/50' : 'border-line'
 
   return (
@@ -32,7 +37,7 @@ export function TriggerCard({ workflow, open, hasRun }: Props) {
           <Icon aria-hidden className="size-4.5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="font-semibold">{triggerType === 'manual' ? 'When I run it' : 'When a new record arrives'}</span>
+          <span className="font-semibold">{isManual ? 'When I run it' : 'When a new record arrives'}</span>
           {!open && parsed.ok && (
             <span className="block truncate text-muted">
               {Object.entries(parsed.data)
@@ -63,7 +68,7 @@ export function TriggerCard({ workflow, open, hasRun }: Props) {
               <option value="manual">I run it manually</option>
               <option value="sample_record">A new record arrives (sample)</option>
             </select>
-            {triggerType === 'sample_record' && (
+            {!isManual && (
               <select
                 aria-label="Sample record"
                 className="input w-auto"
@@ -80,18 +85,48 @@ export function TriggerCard({ workflow, open, hasRun }: Props) {
                 ))}
               </select>
             )}
+            {isManual && formData && (
+              <button className="btn ml-auto" onClick={() => setPrefersJson(!prefersJson)}>
+                {prefersJson ? 'Edit as form' : 'Edit as JSON'}
+              </button>
+            )}
           </div>
-          <textarea
-            aria-label="Trigger input (JSON)"
-            aria-invalid={!parsed.ok}
-            aria-describedby={parsed.ok ? undefined : 'trigger-error'}
-            rows={6}
-            spellCheck={false}
-            readOnly={triggerType === 'sample_record'}
-            className="input block field-sizing-content max-h-60 resize-none font-mono text-[13px] leading-relaxed read-only:text-muted"
-            value={triggerInput}
-            onChange={(event) => updateWorkflow(id, { triggerInput: event.target.value })}
-          />
+          {formData && !(isManual && prefersJson) ? (
+            <TriggerForm
+              data={formData}
+              readOnly={!isManual}
+              onChange={(data) => updateWorkflow(id, { triggerInput: toText(data) })}
+            />
+          ) : (
+            <textarea
+              aria-label="Trigger input (JSON)"
+              aria-invalid={!parsed.ok}
+              aria-describedby={parsed.ok ? undefined : 'trigger-error'}
+              rows={6}
+              spellCheck={false}
+              readOnly={!isManual}
+              className="input block field-sizing-content max-h-60 resize-none font-mono text-[13px] leading-relaxed read-only:text-muted"
+              value={triggerInput}
+              onChange={(event) => {
+                setPrefersJson(true) // stay in this editor even when the text becomes valid again
+                updateWorkflow(id, { triggerInput: event.target.value })
+              }}
+            />
+          )}
+          {isManual && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted">Try an example:</span>
+              {SAMPLE_RECORDS.map(({ id: sampleId, label, record }) => (
+                <button
+                  key={sampleId}
+                  className="rounded-md border border-line px-2 py-1 hover:bg-raised"
+                  onClick={() => updateWorkflow(id, { triggerInput: toText(record) })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {!parsed.ok && (

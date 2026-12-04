@@ -60,6 +60,7 @@ export function StepCard({ step, steps, triggerInput, open, issues, results, bra
     <li className="relative isolate">
       <Wire index={index} steps={steps} branches={branches} results={results} onInsert={onInsert} />
       <section
+        id={step.id}
         ref={card}
         aria-label={`Step ${index + 1}: ${step.key}`}
         className={`scroll-mb-14 rounded-xl border bg-panel transition duration-300 ${borderColor(result, issues.length > 0)} ${passedOver ? 'border-dashed' : ''}`}

@@ -71,6 +71,31 @@ function ticketTriage(): Workflow {
   })
 }
 
+function urgentNotes(): Workflow {
+  return createWorkflow({
+    name: 'Urgent notes only',
+    description: 'Creates a task if the title mentions "urgent". Any other note stops the run.',
+    triggerInput: JSON.stringify(SAMPLE_RECORDS[3].record, null, 2),
+    steps: [
+      {
+        key: 'urgent',
+        actionType: 'condition',
+        config: { path: 'trigger.title', op: 'contains', value: 'urgent', onFalse: 'stop' },
+      },
+      {
+        key: 'task',
+        actionType: 'create_task',
+        config: { title: 'Handle {{trigger.title}}', priority: 'high', dueInDays: 0 },
+      },
+      {
+        key: 'notify',
+        actionType: 'notify',
+        config: { message: 'Urgent task added for {{trigger.author}}', level: 'warning' },
+      },
+    ],
+  })
+}
+
 function brokenOnPurpose(): Workflow {
   const workflow = noteToTask()
   return {
@@ -83,4 +108,4 @@ function brokenOnPurpose(): Workflow {
   }
 }
 
-export const templates = [noteToTask, ticketTriage, brokenOnPurpose]
+export const templates = [noteToTask, ticketTriage, urgentNotes, brokenOnPurpose]

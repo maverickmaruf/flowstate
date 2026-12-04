@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import { defineAction, requiredText } from './action'
 
 /** Builds the request that WOULD be sent. Nothing ever leaves the browser. */

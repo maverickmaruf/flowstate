@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
-import { dismissToast, useStore } from '../store'
+import { dismissToast, undoDelete, useStore } from '../store'
 
 const levels = {
   info: { icon: Info, color: 'text-data' },
@@ -10,6 +10,8 @@ const levels = {
 
 export function Toasts() {
   const toasts = useStore((state) => state.toasts)
+  const undo = useStore((state) => state.undo)
+  const isRunning = useStore((state) => state.isRunning)
   return (
     <div role="status" className="fixed right-4 bottom-4 z-10 w-80 max-w-[calc(100vw-2rem)] space-y-2">
       {toasts.map(({ id, data }) => {
@@ -24,6 +26,14 @@ export function Toasts() {
           </div>
         )
       })}
+      {undo && (
+        <div className="flex items-center gap-3 rounded-lg border border-line bg-raised p-3 shadow-lg shadow-black/40">
+          <p className="min-w-0 flex-1 truncate">{undo.message}</p>
+          <button className="btn" disabled={isRunning} onClick={undoDelete}>
+            Undo
+          </button>
+        </div>
+      )}
     </div>
   )
 }
