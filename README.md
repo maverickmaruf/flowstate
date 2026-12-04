@@ -185,8 +185,6 @@ Then open **http://localhost:5173** in your browser.
 
 ---
 
-## 🙌 Acknowledgments
+## 👤 Author
 
-- Built for **Glitch the Forkship 2026 — Problem 3 (FlowState: The Workflow Builder)**.
-- Several features, including the trigger form, undo, and size limits, were adapted from a teammate's version of FlowState.
-- **AI Assistance:** Originally built with Claude Code during the hackathon, with repository tooling and documentation polished with AI assistance.
+Made by [maverickmaruf](https://github.com/maverickmaruf) for **Glitch the Forkship 2026**.
